@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>罗德岛朋友圈生成器</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0b0d10;
+    --panel:#14171c;
+    --panel-2:#1b1f26;
+    --line:#272d36;
+    --text:#e9ecf1;
+    --muted:#8b95a5;
+    --accent:#2dbfae;
+    /* 顶部安全区：默认 0，运行时由 getWindowInfo 覆盖 */
+    --safe-top:0px;
+  }
+  /* 容器未提供 windowInfo 时的兜底（iOS WKWebView 认 env()，Chrome 61 不认、保持 0） */
+  @supports (padding-top: env(safe-area-inset-top)){
+    :root{--safe-top: env(safe-area-inset-top, 0px)}
+  }
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    display:flex;
+    height:100vh;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .panel{
+    width:376px;flex:0 0 376px;height:100%;overflow-y:auto;
+    background:var(--panel);border-right:1px solid var(--line);
+    padding:calc(var(--safe-top) + 24px) 20px 40px;
+  }
+  .panel::-webkit-scrollbar{width:8px}
+  .panel::-webkit-scrollbar-thumb{background:#2a3038;border-radius:4px}
+  .panel::-webkit-scrollbar-track{background:transparent}
+
+  .brand{display:flex;align-items:center;margin-bottom:22px}
+  .brand-mark{width:42px;height:42px;flex:0 0 42px;display:block}
+  .brand-txt{display:flex;flex-direction:column;min-width:0}
+  .brand h1{font-size:15px;font-weight:600;line-height:1.35}
+  .sub{font-size:11.5px;color:var(--muted);margin:8px 0 22px;line-height:1.65}
+
+  .field{margin-bottom:18px}
+  .label{
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:12px;color:var(--muted);margin-bottom:8px;
+  }
+  .label .tag{font-size:10px;color:#5f6b7d;border:1px solid var(--line);padding:1px 6px;border-radius:5px}
+
+  .drop{
+    position:relative;border:1px dashed #333c48;border-radius:10px;
+    background:var(--panel-2);cursor:pointer;overflow:hidden;transition:.18s;
+  }
+  .drop:hover{border-color:#4a5568;background:#1f242c}
+  .drop.has{border-style:solid;border-color:#3a4351}
+
+  .ph{display:flex;flex-direction:column;align-items:center;justify-content:center;height:112px}
+  .ph .ico{width:22px;height:22px;border:1.8px solid #5f6b7d;border-radius:5px;position:relative;overflow:hidden}
+  .ph .ico::before{content:"";position:absolute;left:4px;top:4px;width:6px;height:6px;border-radius:50%;background:#5f6b7d}
+  .ph .ico::after{
+    content:"";position:absolute;left:2px;bottom:-6px;width:12px;height:12px;
+    border:1.8px solid #5f6b7d;transform:rotate(45deg);
+  }
+  .ph .t{font-size:12.5px;color:#9aa4b3}
+  .ph .h{font-size:11px;color:#5f6b7d}
+
+  .ph-slim{height:72px;flex-direction:row}
+  .ph-slim .t{font-size:12.5px}
+
+  .thumb-wrap{display:flex;align-items:center;padding:10px}
+  .thumb{width:104px;height:64px;border-radius:7px;object-fit:cover;background:#0e1116;flex:0 0 104px;display:block}
+  .thumb-round{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#0e1116;flex:0 0 56px;display:block}
+  .thumb-meta{min-width:0;flex:1}
+  .thumb-meta .n{font-size:12px;color:#c6cedb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .thumb-meta .s{font-size:10.5px;color:#5f6b7d;margin-top:4px}
+  .thumb-meta .r{
+    font-size:10.5px;color:#8b95a5;display:inline-block;
+    border:1px solid var(--line);border-radius:5px;padding:2px 7px;cursor:pointer;
+  }
+  .thumb-meta .r:hover{color:#fff;border-color:#4a5568}
+  .thumb-meta .r-row{display:flex;margin-top:6px}
+
+  input[type=text],textarea{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:9px;color:var(--text);font-family:inherit;font-size:13px;
+    padding:10px 12px;outline:none;transition:border-color .18s;resize:none;line-height:1.6;
+  }
+  input[type=text]:focus,textarea:focus{border-color:#4a5568}
+  textarea{height:78px}
+  .counter{font-size:10.5px;color:#5f6b7d}
+
+  .seg{display:flex;background:var(--panel-2);padding:4px;border-radius:9px;border:1px solid var(--line)}
+  .seg button{
+    flex:1;border:0;background:transparent;color:var(--muted);
+    font-family:inherit;font-size:12px;padding:7px 0;border-radius:6px;
+    cursor:pointer;transition:.16s;
+  }
+  .seg button.on{background:#2b323c;color:#fff}
+  .seg button:hover:not(.on){color:#c6cedb}
+  .seg-mini{width:auto;padding:2px;flex:0 0 auto}
+  .seg-mini button{width:32px;flex:0 0 32px;padding:3px 0;font-size:11px}
+  .seg-mini button[data-c=black].on{background:#e9ecf1;color:#0b0d10}
+  .ctl-row{display:flex;align-items:center}
+  .tgl{
+    border:1px solid var(--line);background:var(--panel-2);color:#6c7787;
+    font-family:inherit;font-size:11px;padding:4px 9px;border-radius:6px;
+    cursor:pointer;transition:.16s;line-height:1.4;
+  }
+  .tgl:hover{color:#c6cedb;border-color:#3a4351}
+  .tgl.on{background:#2b323c;color:#fff;border-color:#465262}
+
+  .actions{display:flex;flex-direction:column;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+  .btn{
+    border:0;border-radius:9px;padding:11px 14px;font-family:inherit;
+    font-size:13px;font-weight:500;cursor:pointer;transition:.16s;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .btn-primary{background:var(--accent);color:#04241f;width:100%}
+  .btn-primary:hover{background:#43d4c1}
+  .btn-ghost{background:var(--panel-2);color:#c6cedb;border:1px solid var(--line)}
+  .btn-ghost:hover{background:#22272f;border-color:#3a4351}
+  .btn .k{font-size:10.5px;color:rgba(0,0,0,.45)}
+
+  /* 安全区：Chrome 61 不认识 env()，会保留上一条普通值 */
+  body{padding-bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .credit{font-size:10.5px;color:#5f6b7d;letter-spacing:.3px;margin-top:2px;white-space:nowrap}
+
+  .stage{
+    flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;
+    padding:28px;overflow:hidden;
+    background:radial-gradient(circle at 50% 0%,#151a21 0%,#0b0d10 62%);
+  }
+  #cv{
+    display:block;height:86vh;max-height:100%;width:auto;max-width:100%;
+    border-radius:10px;
+    box-shadow:0 26px 80px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.06);
+    background:#fff;
+  }
+
+  .modal{
+    position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;
+    background:rgba(6,8,11,.82);
+    display:flex;align-items:center;justify-content:center;
+    padding:32px;
+  }
+  .modal[hidden]{display:none}
+  .mbox{
+    width:100%;max-width:880px;height:100%;max-height:760px;
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    display:flex;flex-direction:column;overflow:hidden;
+    box-shadow:0 30px 90px rgba(0,0,0,.7);
+  }
+  .mhead{padding:18px 22px 14px;border-bottom:1px solid var(--line)}
+  .mhead .mt{font-size:14px;font-weight:600}
+  .mhead .ms{font-size:11.5px;color:var(--muted);margin-top:5px}
+  .mstage{
+    flex:1;min-height:0;position:relative;overflow:hidden;
+    background:#080a0d;touch-action:none;user-select:none;
+  }
+  #mcrop{position:absolute;top:0;right:0;bottom:0;left:0;display:block}
+  .cf{
+    position:absolute;
+    box-shadow:0 0 0 9999px rgba(0,0,0,.46);
+    border:1.5px solid rgba(255,255,255,.92);
+    cursor:move;touch-action:none;
+  }
+  .cf.circle{border-radius:50%;border-color:rgba(255,255,255,.85);cursor:grab}
+  .cf.circle i{display:none}
+  .cf i{
+    position:absolute;width:15px;height:15px;background:#fff;border-radius:3px;
+    box-shadow:0 1px 5px rgba(0,0,0,.5);
+  }
+  .cf i[data-h=nw]{left:-8px;top:-8px;cursor:nwse-resize}
+  .cf i[data-h=n]{left:50%;margin-left:-8px;top:-8px;cursor:ns-resize}
+  .cf i[data-h=ne]{right:-8px;top:-8px;cursor:nesw-resize}
+  .cf i[data-h=w]{left:-8px;top:50%;margin-top:-8px;cursor:ew-resize}
+  .cf i[data-h=e]{right:-8px;top:50%;margin-top:-8px;cursor:ew-resize}
+  .cf i[data-h=sw]{left:-8px;bottom:-8px;cursor:nesw-resize}
+  .cf i[data-h=s]{left:50%;margin-left:-8px;bottom:-8px;cursor:ns-resize}
+  .cf i[data-h=se]{right:-8px;bottom:-8px;cursor:nwse-resize}
+
+  /* 触摸设备：把手放大到 24px，手指才点得中（视觉中心仍压在边框上） */
+  @media (pointer:coarse){
+    .cf{border-width:2px}
+    .cf i{width:24px;height:24px;border-radius:5px}
+    .cf i[data-h=nw]{left:-12px;top:-12px}
+    .cf i[data-h=n]{left:50%;margin-left:-12px;top:-12px}
+    .cf i[data-h=ne]{right:-12px;top:-12px}
+    .cf i[data-h=w]{left:-12px;top:50%;margin-top:-12px}
+    .cf i[data-h=e]{right:-12px;top:50%;margin-top:-12px}
+    .cf i[data-h=sw]{left:-12px;bottom:-12px}
+    .cf i[data-h=s]{left:50%;margin-left:-12px;bottom:-12px}
+    .cf i[data-h=se]{right:-12px;bottom:-12px}
+  }
+
+  .mfoot{
+    padding:14px 22px;border-top:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .mfoot .tip{font-size:11.5px;color:#5f6b7d}
+  .mfoot .btns{display:flex}
+  .mfoot .btn{padding:9px 20px;font-size:13px;width:auto;white-space:nowrap}
+
+  .toast{
+    position:fixed;left:50%;bottom:32px;transform:translate(-50%,14px);
+    background:#1d2229;border:1px solid #333c48;color:#dfe4ec;
+    font-size:12.5px;padding:9px 16px;border-radius:9px;
+    opacity:0;pointer-events:none;transition:.24s;z-index:70;
+    box-shadow:0 12px 34px rgba(0,0,0,.5);
+    /* 失败原因可能很长（errMsg / 文件路径），必须能换行，不能撑出屏幕 */
+    max-width:88vw;line-height:1.55;text-align:left;
+    word-break:break-word;overflow-wrap:break-word;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .btn:disabled{opacity:.62;cursor:default}
+
+  /* 保存出错弹窗：报错文案要能被选中、能复制，交给作者排查 */
+  .errbox{
+    position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;
+    background:rgba(6,8,11,.74);
+    display:flex;align-items:center;justify-content:center;
+    padding:28px 22px;
+  }
+  .errbox[hidden]{display:none}
+  .errcard{
+    width:100%;max-width:430px;
+    background:var(--panel);border:1px solid var(--line);border-radius:15px;
+    padding:22px 20px 18px;
+    box-shadow:0 24px 70px rgba(0,0,0,.7);
+  }
+  .errTitle{font-size:16px;font-weight:600;text-align:center;color:#f0f3f8}
+  .errSub{font-size:12.5px;color:var(--muted);text-align:center;margin-top:7px}
+  .errMsg{
+    margin-top:16px;
+    background:#0f1318;border:1px solid #242b34;border-radius:9px;
+    padding:11px 12px;
+    font-family:ui-monospace,"SF Mono",Consolas,"Courier New",monospace;
+    font-size:11.5px;line-height:1.62;color:#c3ccd9;
+    max-height:30vh;overflow-y:auto;
+    word-break:break-word;overflow-wrap:break-word;
+    white-space:pre-wrap;
+    -webkit-user-select:text;user-select:text;
+  }
+  .errMsg::-webkit-scrollbar{width:6px}
+  .errMsg::-webkit-scrollbar-thumb{background:#2a3038;border-radius:3px}
+  .errcard .btn{margin-top:16px}
+
+  @media (max-width:900px){
+    body{flex-direction:column;overflow:auto;height:auto}
+    .panel{width:100%;flex:none;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+    .stage{padding:22px 16px 40px;height:auto}
+    #cv{height:auto;width:100%;max-height:none}
+    .modal{padding:12px}
+    .mbox{height:100%;max-height:720px}
+    .mfoot{flex-direction:column;align-items:stretch;padding:12px 16px}
+    .mfoot .tip{text-align:center;font-size:11px}
+    .mfoot .btns{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px}
+    .mfoot .btn{width:100%;padding:11px 0}
+  }
+
+  /* ===== Chrome 61 基线：Flex gap 不可用，改用子项 margin ===== */
+  .brand-txt{margin-left:10px}
+  .ph > * + *{margin-top:7px}
+  .ph-slim > * + *{margin-top:0;margin-left:11px}
+  .thumb-wrap > * + *{margin-left:12px}
+  .thumb-meta .r-row > * + *{margin-left:6px}
+  .seg > * + *{margin-left:6px}
+  .seg-mini > * + *{margin-left:2px}
+  .ctl-row > * + *{margin-left:6px}
+  .actions > * + *{margin-top:8px}
+  .btn .k{margin-left:7px}
+  .mfoot .btns > * + *{margin-left:8px}
+  @media (max-width:900px){
+    .mfoot > * + *{margin-top:10px}
+    .mfoot .btns > * + *{margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<aside class="panel">
+  <div class="brand"><svg class="brand-mark" viewBox="0 0 60.49 59.51" aria-hidden="true" focusable="false"><path fill="#fff" d="M44.87,8.44H15.62c-3.7,0-6.69,3-6.69,6.7v29.24c0,3.7,3,6.7,6.69,6.7h29.24c3.7,0,6.69-3,6.69-6.7V15.13c0-3.7-3-6.7-6.69-6.7ZM41.24,39.14h-9.91c-.2.15-.39.29-.6.45-3.39,2.52-6.92,4.98-10.52,7.33l-3.12-4.76c3.5-2.29,6.94-4.69,10.24-7.13,3.26-2.42,3.9-3.07,4.41-4.06.71-1.35,2.06-5.33-.1-7.45-.93-.91-2.41-1.41-3.93-1.34-1.46.07-2.75.64-3.53,1.56-.82.97-1.16,2.46-.91,3.98.31,1.87,1.45,3.52,3.13,4.53l-2.93,4.88c-3.11-1.87-5.23-4.96-5.82-8.48-.53-3.19.26-6.32,2.17-8.59,1.8-2.13,4.57-3.43,7.61-3.58,3.13-.16,6.11.93,8.19,2.96,4.18,4.1,3.01,10.13,1.47,13.51h4.14v6.18ZM42.77,18.22c-1.56,0-2.82-1.26-2.82-2.82s1.26-2.82,2.82-2.82,2.82,1.26,2.82,2.82-1.26,2.82-2.82,2.82Z"/></svg><div class="brand-txt"><h1>罗德岛朋友圈生成器</h1><span class="credit">Powered by MayoSoda</span></div></div>
+
+  <div class="field">
+    <div class="label"><span>动态图</span><span class="tag">必填</span></div>
+    <div class="drop" id="cardPost">
+      <input type="file" accept="image/*" id="filePost" hidden>
+      <div class="ph" id="phPost">
+        <div class="ico"></div>
+        <div class="t">点击选择图片</div>
+        <div class="h">上传后可拖拽四边裁切</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="label"><span>头像</span><span class="tag">必填</span></div>
+    <div class="drop" id="cardAvatar">
+      <input type="file" accept="image/*" id="fileAvatar" hidden>
+      <div class="ph ph-slim" id="phAvatar">
+        <div class="ico"></div>
+        <div class="t">点击选择头像</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="label">
+      <span>昵称</span>
+      <span class="ctl-row">
+        <span class="seg seg-mini" id="segNickColor">
+          <button data-c="white" class="on" title="白色">白</button>
+          <button data-c="black" title="黑色">黑</button>
+        </span>
+        <button class="tgl on" id="btnNickShadow" title="文字阴影 / 描边">阴影</button>
+      </span>
+    </div>
+    <input type="text" id="nickname" maxlength="20" value="刀客塔">
+  </div>
+
+  <div class="field">
+    <div class="label"><span>文案</span><span class="counter" id="counter">0 / 120</span></div>
+    <textarea id="caption" maxlength="120" placeholder="卡片底部显示的正文">替换为文案</textarea>
+  </div>
+
+  <div class="field">
+    <div class="label"><span>点赞</span></div>
+    <input type="text" id="identity" maxlength="30" placeholder="若留空则表现为灰色未点赞状态" value="">
+  </div>
+
+  <div class="field">
+    <div class="label"><span>输出底</span></div>
+    <div class="seg" id="segBg">
+      <button data-bg="none" class="on">透明底</button>
+      <button data-bg="gray">仿游戏</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="btnPng">下载图片 <span class="k">PNG</span></button>
+  </div>
+
+</aside>
+
+<main class="stage"><canvas id="cv"></canvas></main>
+
+<div class="modal" id="modal" hidden>
+  <div class="mbox">
+    <div class="mhead">
+      <div class="mt" id="mTitle">裁切动态图</div>
+      <div class="ms" id="mSub">拖动四边或四角调整范围</div>
+    </div>
+    <div class="mstage" id="mstage">
+      <canvas id="mcrop"></canvas>
+      <div class="cf" id="cf">
+        <i data-h="nw"></i><i data-h="n"></i><i data-h="ne"></i>
+        <i data-h="w"></i><i data-h="e"></i>
+        <i data-h="sw"></i><i data-h="s"></i><i data-h="se"></i>
+      </div>
+    </div>
+    <div class="mfoot">
+      <div class="tip" id="mTip">原图 0 × 0</div>
+      <div class="btns">
+        <button class="btn btn-ghost" id="mCancel">取消</button>
+        <button class="btn btn-primary" id="mOk">确定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="errbox" id="errbox" hidden>
+  <div class="errcard">
+    <div class="errTitle">保存出错</div>
+    <div class="errSub">非常抱歉，请向作者反馈😭</div>
+    <div class="errMsg" id="errMsg"></div>
+    <button class="btn btn-primary" id="errCopy">复制并关闭</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# 工作记忆与内部记录，不随项目分发
+.workbuddy/
+
+# 第三方工具链（小红书小工具构建 skill），不随项目分发
+.skill/
+
+# 构建产物，用 GitHub Release 分发
+*.zip
+
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store
