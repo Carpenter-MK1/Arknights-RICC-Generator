@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>罗德岛朋友圈生成器</title>
 <style>
+  /* 思源黑体子集：GB2312 一级汉字 + 标点 + ASCII，只保留正文 500 与昵称/点赞 700。
+     字体是包内文件，不联网；未加载完时先按回退字体画，加载完会重绘一次 */
+  @font-face{
+    font-family:'RD Sans';
+    src:url('./font-500.woff2') format('woff2');
+    font-weight:500;font-style:normal;font-display:swap;
+  }
+  @font-face{
+    font-family:'RD Sans';
+    src:url('./font-700.woff2') format('woff2');
+    font-weight:700;font-style:normal;font-display:swap;
+  }
   *{box-sizing:border-box;margin:0;padding:0}
   :root{
     --bg:#0b0d10;
@@ -122,7 +134,7 @@
 
   /* 安全区：Chrome 61 不认识 env()，会保留上一条普通值 */
   body{padding-bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}
-  .credit{font-size:10.5px;color:#5f6b7d;letter-spacing:.3px;margin-top:2px;white-space:nowrap}
+  .credit{font-size:10.5px;color:#5f6b7d;letter-spacing:.3px;margin-top:0;white-space:nowrap}
 
   .stage{
     flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;
@@ -242,7 +254,9 @@
   }
   .errMsg::-webkit-scrollbar{width:6px}
   .errMsg::-webkit-scrollbar-thumb{background:#2a3038;border-radius:3px}
-  .errcard .btn{margin-top:16px}
+  .errcard .btn{margin-top:16px;width:100%}
+  /* .btn 是 display:flex，会盖掉 [hidden] 的 display:none，这里补回来 */
+  .errcard .btn[hidden]{display:none}
 
   @media (max-width:900px){
     body{flex-direction:column;overflow:auto;height:auto}
@@ -303,7 +317,7 @@
 
   <div class="field">
     <div class="label"><span>昵称</span></div>
-    <input type="text" id="nickname" maxlength="20" value="刀客塔">
+    <input type="text" id="nickname" maxlength="20" placeholder="请输入昵称">
     <div class="seg" id="segNickColor">
       <button data-c="white" class="on">白色字体</button>
       <button data-c="black">黑色字体</button>
@@ -316,7 +330,7 @@
 
   <div class="field">
     <div class="label"><span>文案</span><span class="counter" id="counter">0 / 120</span></div>
-    <textarea id="caption" maxlength="120" placeholder="卡片底部显示的正文">替换为文案</textarea>
+    <textarea id="caption" maxlength="120" placeholder="请输入卡片文案"></textarea>
   </div>
 
   <div class="field">
@@ -377,7 +391,8 @@
   <div class="errcard">
     <div class="errTitle">保存成功</div>
     <div class="errSub">喜欢的话可以给作者点赞！</div>
-    <button class="btn btn-primary" id="okClose">OK</button>
+    <button class="btn btn-primary" id="okPublish" hidden>发布为小红书笔记</button>
+    <button class="btn btn-ghost" id="okClose">OK</button>
   </div>
 </div>
 
