@@ -6,14 +6,14 @@
 
 ```
 index.html                      单文件版本，双击即可使用
-avatars/                        干员头像库，471 张 144×144 WebP
-avatars-sprite.js               头像拼图，仅在 file:// 双击打开时按需加载
+avatars.webp                    干员头像拼图，471 张 144×144，22×22 网格
+avatars-sprite.js               同一张拼图的 data URI 版，仅在 file:// 双击打开时加载
 font-500.woff2                  思源黑体子集，正文字重
 font-700.woff2                  思源黑体子集，昵称与点赞字重
 dist/                           小红书小工具版本（拆分后的构建产物）
   index.html
   app.js
-  avatars/                      同上的头像库，随包分发
+  avatars.webp                  同一张拼图，随包分发
   font-500.woff2
   font-700.woff2
 LICENSE

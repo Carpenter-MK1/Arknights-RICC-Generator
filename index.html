@@ -1582,14 +1582,18 @@
   var charPicker = document.getElementById('charPicker');
   var charGrid = document.getElementById('charGrid');
   var charSearch = document.getElementById('charSearch');
-  var charIO = null;
   var charTimer = null;
   var charReady = false;
 
   /* file:// 下把本地图片画进画布会污染画布，toDataURL / toBlob 会抛 SecurityError，
      选完头像就没法导出。所以本地模式改用内联成 data URI 的拼图（avatars-sprite.js），
      data URI 不算跨源，画布不会被污染。容器和网页走 http，用独立文件即可。 */
+  /* 头像统一用一张拼图：471 个独立文件会让小工具包超过 200 个文件的上限。
+     http 下直接读包内的 avatars.webp；file:// 下本地图片会污染画布，
+     改用 avatars-sprite.js 里的 data URI。 */
   var IS_FILE = location.protocol === 'file:';
+  var SPRITE_COLS = 22;      // 与 .workbuddy/build_sprite.py 保持一致
+  var SPRITE_CELL = 144;
   var sprite = null;         // { img, c, cols, rows }
   var spriteState = 0;       // 0 未加载 / 1 加载中 / 2 就绪 / 3 失败
   var spriteWait = [];
@@ -1605,37 +1609,55 @@
     for (var i = 0; i < list.length; i++) list[i](v);
   }
 
+  function spriteFromData(d){
+    if (!d || !d.d){ finishSprite(null); return; }
+    var im = new Image();
+    im.onload = function(){
+      sprite = { img: im, c: d.c, cols: d.o, rows: Math.ceil(CHARS.length / d.o) };
+      finishSprite(sprite);
+    };
+    im.onerror = function(){ finishSprite(null); };
+    im.src = d.d;
+  }
+
+  function loadSpriteScript(src, ok, fail){
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = ok;
+    s.onerror = fail;
+    document.head.appendChild(s);
+  }
+
   function ensureSprite(cb){
-    if (!IS_FILE){ cb(null); return; }
     if (spriteState === 2){ cb(sprite); return; }
     if (spriteState === 3){ cb(null); return; }
     spriteWait.push(cb);
     if (spriteState === 1) return;
     spriteState = 1;
 
-    var s = document.createElement('script');
-    s.src = './avatars-sprite.js';
-    s.onload = function(){
-      var d = window.CHAR_SPRITE;
-      if (!d || !d.d){ finishSprite(null); return; }
-      var im = new Image();
-      im.onload = function(){
-        sprite = { img: im, c: d.c, cols: d.o, rows: Math.ceil(CHARS.length / d.o) };
-        finishSprite(sprite);
+    if (IS_FILE){
+      loadSpriteScript('./avatars-sprite.js', function(){
+        spriteFromData(window.CHAR_SPRITE);
+      }, function(){
+        // 直接双击 dist/index.html 时拼图在上一级目录
+        if (location.pathname.indexOf('/dist/') < 0){ finishSprite(null); return; }
+        loadSpriteScript('../avatars-sprite.js', function(){
+          spriteFromData(window.CHAR_SPRITE);
+        }, function(){ finishSprite(null); });
+      });
+      return;
+    }
+
+    var im = new Image();
+    im.onload = function(){
+      sprite = {
+        img: im, c: SPRITE_CELL, cols: SPRITE_COLS,
+        rows: Math.ceil(CHARS.length / SPRITE_COLS)
       };
-      im.onerror = function(){ finishSprite(null); };
-      im.src = d.d;
+      finishSprite(sprite);
     };
-    // 直接双击 dist/index.html 时拼图在上一级目录
-    s.onerror = function(){
-      if (location.pathname.indexOf('/dist/') < 0){ finishSprite(null); return; }
-      var s2 = document.createElement('script');
-      s2.src = '../avatars-sprite.js';
-      s2.onload = s.onload;
-      s2.onerror = function(){ finishSprite(null); };
-      document.head.appendChild(s2);
-    };
-    document.head.appendChild(s);
+    im.onerror = function(){ finishSprite(null); };
+    im.src = './avatars.webp';
   }
 
   function spriteStyle(){
@@ -1662,33 +1684,8 @@
     return out;
   }
 
-  function observeCharImgs(){
-    var imgs = charGrid.querySelectorAll('img[data-src]');
-    var i;
-    // 老内核没有 IntersectionObserver，直接全部加载
-    if (!window.IntersectionObserver){
-      for (i = 0; i < imgs.length; i++){
-        imgs[i].src = imgs[i].getAttribute('data-src');
-        imgs[i].removeAttribute('data-src');
-      }
-      return;
-    }
-    if (!charIO){
-      charIO = new IntersectionObserver(function(entries){
-        for (var j = 0; j < entries.length; j++){
-          var e = entries[j];
-          if (!e.isIntersecting) continue;
-          var img = e.target;
-          var src = img.getAttribute('data-src');
-          if (src){ img.src = src; img.removeAttribute('data-src'); }
-          charIO.unobserve(img);
-        }
-      }, { root: charGrid, rootMargin: '200px' });
-    }
-    for (i = 0; i < imgs.length; i++) charIO.observe(imgs[i]);
-  }
-
   function renderCharList(kw){
+    if (!sprite) return;
     kw = String(kw || '').trim().toLowerCase();
     charGrid.innerHTML = '';
 
@@ -1717,20 +1714,15 @@
       el.className = 'chitem';
       el.setAttribute('data-id', list[i].i);
       el.setAttribute('data-idx', String(CHAR_INDEX[list[i].i] || 0));
-      if (sprite){
-        var si = CHAR_INDEX[list[i].i] || 0;
-        var px = sprite.cols > 1 ? (si % sprite.cols) * 100 / (sprite.cols - 1) : 0;
-        var py = sprite.rows > 1 ? Math.floor(si / sprite.cols) * 100 / (sprite.rows - 1) : 0;
-        el.innerHTML = '<span class="sw spr" style="background-position:' +
-          px.toFixed(3) + '% ' + py.toFixed(3) + '%"></span><span class="nm">' + list[i].n + '</span>';
-      } else {
-        el.innerHTML = '<span class="sw"><img data-src="./avatars/' + list[i].i +
-          '.webp" alt=""></span><span class="nm">' + list[i].n + '</span>';
-      }
+      var si = CHAR_INDEX[list[i].i] || 0;
+      var px = sprite.cols > 1 ? (si % sprite.cols) * 100 / (sprite.cols - 1) : 0;
+      var py = sprite.rows > 1 ? Math.floor(si / sprite.cols) * 100 / (sprite.rows - 1) : 0;
+      el.innerHTML = '<span class="sw spr" style="background-position:' +
+        px.toFixed(3) + '% ' + py.toFixed(3) + '%"></span><span class="nm">' + list[i].n + '</span>';
       frag.appendChild(el);
     }
     charGrid.appendChild(frag);
-    if (sprite) spriteStyle(); else observeCharImgs();
+    spriteStyle();
   }
 
   function openCharPicker(){
@@ -1739,7 +1731,11 @@
     charGrid.scrollTop = 0;
     if (charReady) return;
     charGrid.innerHTML = '<div class="empty">正在加载头像…</div>';
-    ensureSprite(function(){
+    ensureSprite(function(sp){
+      if (!sp){
+        charGrid.innerHTML = '<div class="empty">头像库加载失败</div>';
+        return;
+      }
       renderCharList('');
       charReady = true;
     });
@@ -1797,22 +1793,12 @@
       charPicker.hidden = true;
     }
 
-    if (sprite){ use(spriteCell(idx)); return; }
-
-    // 本地双击打开又没有拼图数据时，本地图片会污染画布，导不出图，直接说明白
-    if (IS_FILE){
+    if (!sprite){
       charPicker.hidden = true;
-      toast('本地打开时无法读取头像像素，请改用线上版', 5000);
+      toast('头像库还没准备好，稍后再试');
       return;
     }
-
-    var im = new Image();
-    im.onload = function(){ use(im); };
-    im.onerror = function(){
-      charPicker.hidden = true;
-      toast('这张头像加载失败');
-    };
-    im.src = './avatars/' + id + '.webp';
+    use(spriteCell(idx));
   });
 
   document.getElementById('nickname').addEventListener('input', function(e){    state.nickname = e.target.value;
