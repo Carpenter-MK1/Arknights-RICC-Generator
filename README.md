@@ -6,11 +6,14 @@
 
 ```
 index.html                      单文件版本，双击即可使用
+avatars/                        干员头像库，471 张 144×144 WebP
+avatars-sprite.js               头像拼图，仅在 file:// 双击打开时按需加载
 font-500.woff2                  思源黑体子集，正文字重
 font-700.woff2                  思源黑体子集，昵称与点赞字重
 dist/                           小红书小工具版本（拆分后的构建产物）
   index.html
   app.js
+  avatars/                      同上的头像库，随包分发
   font-500.woff2
   font-700.woff2
 LICENSE
@@ -51,6 +54,18 @@ with zipfile.ZipFile('luodao-moments.zip', 'w', zipfile.ZIP_DEFLATED) as z:
 ## 实现要点
 
 画布宽度等于裁切后配图的像素宽度，上下白条与字号按 `宽度 / 1080` 等比缩放，高度由内容计算。所有图标为手绘路径，不依赖字体或 emoji。
+
+### 干员头像库
+
+自定义发帖人除了上传图片，还能从 471 名干员里检索。头像来自鹰角公开 CDN：
+
+```
+https://web.hycdn.cn/arknights/game/assets/char/avatar/<charId>.png
+```
+
+原始 180×180 PNG，本项目压成 144×144 WebP 存进 `avatars/`，按 id 命名。小工具容器不能联网，所以头像必须随包分发；列表用 `IntersectionObserver` 懒加载，只有滚动到可见区域才读文件，首屏不受影响。
+
+干员名单（id / 中文名 / 英文代号 / 星级 / 职业）来自 [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData) 的 `character_table.json`，只保留 `char_` 前缀的 471 条。
 
 图片导出按体积逐级降级：优先 PNG 无损经 `writeTempFile` 落成临时文件再保存；失败则改 JPEG 并逐档降低质量；仍失败则直接传 data URI。小工具容器对单个接口参数存在体积上限，超出会返回 `reason=too_large`。
 
