@@ -6,14 +6,19 @@
 
 ```
 index.html                      单文件版本，双击即可使用
+font-500.woff2                  思源黑体子集，正文字重
+font-700.woff2                  思源黑体子集，昵称与点赞字重
 dist/                           小红书小工具版本（拆分后的构建产物）
   index.html
   app.js
+  font-500.woff2
+  font-700.woff2
+LICENSE
 README.md
 .gitignore
 ```
 
-`dist/` 不是独立维护的源码，由 `index.html` 拆分得到。修改功能请改根目录的 `index.html`，再重新生成 `dist/`。
+`dist/` 是源码，根目录的 `index.html` 由它生成：把 `dist/app.js` 内联进 `dist/index.html` 即可。修改功能请改 `dist/`，再重新生成根目录版本，两份不要各改一半。
 
 ## 两个版本的区别
 
@@ -55,4 +60,10 @@ with zipfile.ZipFile('luodao-moments.zip', 'w', zipfile.ZIP_DEFLATED) as z:
 
 ## 许可
 
-未指定。
+源代码、文档与构建产物采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)（署名—非商业性使用—相同方式共享 4.0 协议国际版）授权：允许复制、发行、修改与演绎，要求署名、禁止商业使用、衍生作品须以相同协议分发。全文见 `LICENSE`。
+
+仓库内涉及的《明日方舟》游戏图片、角色头像、字体等素材，其版权属于上海鹰角网络科技有限公司及其关联公司，不在上述协议授权范围内。
+
+## 仓库
+
+https://github.com/Carpenter-MK1/Arknights-RICC-Generator

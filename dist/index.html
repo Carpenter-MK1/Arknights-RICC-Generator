@@ -120,6 +120,32 @@
   .field input[type=text] + .seg{margin-top:10px}
   .seg + .seg{margin-top:8px}
 
+  /* 发帖人：官方用下拉，自定义沿用原来的头像 + 昵称控件 */
+  #posterOfficial,#posterCustom{margin-top:10px}
+  .picker{
+    position:relative;display:flex;align-items:center;
+    background:var(--panel-2);border:1px solid var(--line);
+    border-radius:10px;padding:8px 10px;cursor:pointer;
+  }
+  .picker-av{width:32px;height:32px;flex:0 0 32px;border-radius:50%;object-fit:cover;display:block;background:#2a3038}
+  .picker-name{
+    margin-left:10px;flex:1;min-width:0;font-size:13px;color:var(--text);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .picker-caret{
+    width:0;height:0;margin-left:8px;
+    border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #6c7787;
+  }
+  /* 原生下拉铺满整块，只负责弹出选择器 */
+  .picker-sel{
+    position:absolute;top:0;right:0;bottom:0;left:0;
+    width:100%;height:100%;opacity:0;cursor:pointer;border:0;
+    -webkit-appearance:none;appearance:none;
+  }
+  #posterCustom > * + *{margin-top:10px}
+  /* 昵称样式两种模式共用，跟在上面的块后面 */
+  #segNickColor{margin-top:10px}
+
   .actions{display:flex;flex-direction:column;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
   .btn{
     border:0;border-radius:9px;padding:11px 14px;font-family:inherit;
@@ -241,6 +267,15 @@
   }
   .errTitle{font-size:16px;font-weight:600;text-align:center;color:#f0f3f8}
   .errSub{font-size:12.5px;color:var(--muted);text-align:center;margin-top:7px}
+  /* 使用须知正文：普通字号，不走报错那套等宽排版 */
+  .noticeBody{margin-top:14px;font-size:12.5px;line-height:1.78;color:#c3ccd9}
+  .noticeBody p + p{margin-top:10px}
+  /* 协议与仓库：比正文再淡一档，单独一块 */
+  .noticeMeta{
+    margin-top:14px;padding-top:12px;border-top:1px solid #242b34;
+    font-size:11.5px;line-height:1.7;color:#7d8798;
+    text-align:center;word-break:break-all;
+  }
   .errMsg{
     margin-top:16px;
     background:#0f1318;border:1px solid #242b34;border-radius:9px;
@@ -305,19 +340,33 @@
   </div>
 
   <div class="field">
-    <div class="label"><span>头像</span><span class="tag">必填</span></div>
-    <div class="drop" id="cardAvatar">
-      <input type="file" accept="image/*" id="fileAvatar" hidden>
-      <div class="ph ph-slim" id="phAvatar">
-        <div class="ico"></div>
-        <div class="t">点击选择头像</div>
+    <div class="label"><span>发帖人</span></div>
+    <div class="seg" id="segPoster">
+      <button data-p="custom" class="on">自定义</button>
+      <button data-p="official">官方</button>
+    </div>
+
+    <div id="posterOfficial" hidden>
+      <div class="picker">
+        <img class="picker-av" id="officialAv" alt="">
+        <span class="picker-name" id="officialName"></span>
+        <span class="picker-caret"></span>
+        <select id="officialSelect" class="picker-sel" aria-label="选择官方发帖人"></select>
       </div>
     </div>
-  </div>
 
-  <div class="field">
-    <div class="label"><span>昵称</span></div>
-    <input type="text" id="nickname" maxlength="20" placeholder="请输入昵称">
+    <div id="posterCustom">
+      <div class="drop" id="cardAvatar">
+        <input type="file" accept="image/*" id="fileAvatar" hidden>
+        <div class="ph ph-slim" id="phAvatar">
+          <div class="ico"></div>
+          <div class="t">点击选择头像</div>
+        </div>
+      </div>
+      <input type="text" id="nickname" maxlength="20" placeholder="请输入昵称">
+    </div>
+
+    <!-- 昵称样式两种模式共用 -->
     <div class="seg" id="segNickColor">
       <button data-c="white" class="on">白色字体</button>
       <button data-c="black">黑色字体</button>
@@ -393,6 +442,21 @@
     <div class="errSub">喜欢的话可以给作者点赞！</div>
     <button class="btn btn-primary" id="okPublish" hidden>发布为小红书笔记</button>
     <button class="btn btn-ghost" id="okClose">OK</button>
+  </div>
+</div>
+
+<div class="errbox" id="notice" hidden>
+  <div class="errcard">
+    <div class="errTitle">使用须知</div>
+    <div class="noticeBody">
+      <p>1. 本工具内使用的游戏图片等，其版权属于上海鹰角网络科技有限公司及其关联公司。</p>
+      <p>2. 本工具以 CC BY-NC-SA 4.0 开源协议分享，仅供游戏爱好者学习交流使用，严禁用于商业用途。</p>
+      <p>3. 严禁利用本工具制作、传播任何违反法律法规或公序良俗的内容，由此产生的一切后果由使用者自行承担。</p>
+    </div>
+    <div class="noticeMeta">
+      <p>GitHub 仓库: Carpenter-MK1/Arknights-RICC-Generator</p>
+    </div>
+    <button class="btn btn-primary" id="noticeOk">我知道了</button>
   </div>
 </div>
 
