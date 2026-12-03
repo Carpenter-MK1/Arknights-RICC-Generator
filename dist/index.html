@@ -169,9 +169,7 @@
   }
   #cv{
     display:block;height:86vh;max-height:100%;width:auto;max-width:100%;
-    border-radius:10px;
     box-shadow:0 26px 80px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.06);
-    background:#fff;
   }
 
   .modal{
@@ -285,6 +283,12 @@
     display:flex;flex-direction:column;overflow:hidden;
   }
   .charhead{display:flex;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+  .charsearch{position:relative;flex:1;min-width:0;display:block}
+  .charsearch .sicon{
+    position:absolute;left:10px;top:50%;margin-top:-7.5px;
+    color:#5f6b7d;pointer-events:none;
+  }
+  .charhead .charsearch input{padding-left:32px}
   .charhead input{
     flex:1;min-width:0;
     border:1px solid var(--line);background:#0f1318;color:var(--text);
@@ -346,6 +350,46 @@
   .avopt:hover .ic{color:var(--accent)}
   .avopt .tx{margin-top:9px;min-width:0}
   .avopt .tx b{display:block;font-size:13px;font-weight:600;color:#e6ebf2}
+
+  .toneprev{
+    position:relative;width:88px;height:88px;margin:16px auto 0;
+    border-radius:50%;overflow:hidden;background:#0e1116;
+  }
+  .toneprev i{position:absolute;top:0;left:0;width:100%;height:100%;display:block;background:#0e1116}
+  .toneprev i.trans{
+    background-color:#1b1f26;
+    background-image:
+      linear-gradient(45deg,#2d333c 25%,transparent 25%,transparent 75%,#2d333c 75%),
+      linear-gradient(45deg,#2d333c 25%,transparent 25%,transparent 75%,#2d333c 75%);
+    background-size:14px 14px;
+    background-position:0 0,7px 7px;
+  }
+  .toneprev img{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+
+  .tonelist{
+    display:grid;grid-template-columns:repeat(6,1fr);grid-gap:14px 6px;
+    margin-top:18px;
+  }
+  .tone{
+    border:0;background:none;padding:0;cursor:pointer;font-family:inherit;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .tone i{
+    display:block;width:38px;height:38px;border-radius:50%;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);transition:.14s;
+  }
+  .tone:hover i{transform:scale(1.08)}
+  .tone:active i{transform:scale(.96)}
+  .tone.on i{box-shadow:0 0 0 2px #14171c,0 0 0 4px var(--accent)}
+  .tone.transparent i{
+    background-color:#1b1f26;
+    background-image:
+      linear-gradient(45deg,#2d333c 25%,transparent 25%,transparent 75%,#2d333c 75%),
+      linear-gradient(45deg,#2d333c 25%,transparent 25%,transparent 75%,#2d333c 75%);
+    background-size:12px 12px;
+    background-position:0 0,6px 6px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);
+  }
 
   @media (max-width:900px){
     body{flex-direction:column;overflow:auto;height:auto}
@@ -442,10 +486,18 @@
   </div>
 
   <div class="field">
+    <div class="label"><span>生成样式</span></div>
+    <div class="seg" id="segMode">
+      <button data-mode="card" class="on">简略小卡</button>
+      <button data-mode="full">展开详情</button>
+    </div>
+  </div>
+
+  <div class="field" id="fieldBg">
     <div class="label"><span>输出底</span></div>
     <div class="seg" id="segBg">
-      <button data-bg="none" class="on">透明底</button>
-      <button data-bg="gray">仿游戏</button>
+      <button data-bg="gray" class="on">仿游戏</button>
+      <button data-bg="none">透明底</button>
     </div>
   </div>
 
@@ -531,17 +583,45 @@
             <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 20 20"></path>
           </svg>
         </span>
-        <span class="tx"><b>检索立绘</b></span>
+        <span class="tx"><b>从立绘生成</b></span>
       </button>
     </div>
     <button class="btn btn-ghost" id="avCancel">取消</button>
   </div>
 </div>
 
+<div class="errbox" id="tonePicker" hidden>
+  <div class="errcard">
+    <div class="errTitle">头像底色</div>
+    <div class="toneprev"><i id="tonePrevBg"></i><img id="tonePrevImg" alt=""></div>
+    <div class="tonelist">
+      <button class="tone" data-c="#FFE94A" title="阳光黄"><i style="background:#FFE94A"></i></button>
+      <button class="tone" data-c="#FFF6E8" title="奶油白"><i style="background:#FFF6E8"></i></button>
+      <button class="tone" data-c="#FF5CA8" title="热粉"><i style="background:#FF5CA8"></i></button>
+      <button class="tone" data-c="#A8F55A" title="酸橙绿"><i style="background:#A8F55A"></i></button>
+      <button class="tone" data-c="#2BB8FF" title="电光蓝"><i style="background:#2BB8FF"></i></button>
+      <button class="tone" data-c="#FFB347" title="亮橙"><i style="background:#FFB347"></i></button>
+      <button class="tone" data-c="#D8B8FF" title="香芋紫"><i style="background:#D8B8FF"></i></button>
+      <button class="tone" data-c="#51BF22" title="草绿"><i style="background:#51BF22"></i></button>
+      <button class="tone" data-c="#FF073A" title="荧光红"><i style="background:#FF073A"></i></button>
+      <button class="tone" data-c="#7B4DFF" title="深紫"><i style="background:#7B4DFF"></i></button>
+      <button class="tone" data-c="#002FA7" title="克莱因蓝"><i style="background:#002FA7"></i></button>
+      <button class="tone transparent" data-c="" title="透明底"><i></i></button>
+    </div>
+    <button class="btn btn-primary" id="toneOk">完成</button>
+    <button class="btn btn-ghost" id="toneCancel">返回</button>
+  </div>
+</div>
+
 <div class="errbox" id="charPicker" hidden>
   <div class="charcard">
     <div class="charhead">
-      <input type="text" id="charSearch" placeholder="搜索干员名 / 英文代号 / ID">
+      <span class="charsearch">
+        <svg class="sicon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 20 20"></path>
+        </svg>
+        <input type="text" id="charSearch" placeholder="干员中文或英文代号（含联动角色）">
+      </span>
       <button class="charclose" id="charClose" aria-label="关闭">×</button>
     </div>
     <div class="chargrid" id="charGrid"></div>
