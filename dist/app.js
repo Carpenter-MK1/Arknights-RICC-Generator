@@ -1884,15 +1884,81 @@
   }
 
   /* 保存成功同样用弹窗：落进相册这件事 toast 一闪就没了，
-     用户不一定看清，事后还要回相册翻一遍确认。 */
+     用户不一定看清，事后还要回相册翻一遍确认。
+     两层：第一层下载成功 + 赞赏入口，第二层问要不要直接发笔记。 */
   var okboxEl = document.getElementById('okbox');
+  var okStep1 = document.getElementById('okStep1');
+  var okStep2 = document.getElementById('okStep2');
+  var okRewardBtn = document.getElementById('okReward');
+  var okNextBtn = document.getElementById('okNext');
 
   function showSaveOk(){
+    okStep1.hidden = false;
+    okStep2.hidden = true;
+    okRewardBtn.disabled = false;
+    okRewardBtn.hidden = !rewardApi();
     okboxEl.hidden = false;
   }
 
-  document.getElementById('okClose').addEventListener('click', function(){
+  function closeSaveOk(){
     okboxEl.hidden = true;
+  }
+
+  function goPublishStep(){
+    // 没有 postNote 就没有第二层：浏览器里直接收掉，不留一个点了没反应的按钮
+    if (!postNoteApi()){ closeSaveOk(); return; }
+    okStep1.hidden = true;
+    okStep2.hidden = false;
+  }
+
+  okNextBtn.addEventListener('click', goPublishStep);
+  document.getElementById('okLater').addEventListener('click', closeSaveOk);
+
+  /* ================= 赞赏作者 =================
+     rewardAuthor 要客户端 9.53.3（9533）以上；版本不够、方法不存在、调用失败，
+     入口一律不展示，保证核心功能不依赖它。赞赏对象、开关校验、面板、协议、
+     支付与频控都由客户端处理，成功只回 errMsg，拿不到金额，也不能据此发任何权益。 */
+  var clientBuild = 0;
+
+  (function readClientBuild(){
+    var xhs = window.xhs;
+    var env = xhs && xhs.launchOptions && xhs.launchOptions.miniToolEnv;
+    clientBuild = Number(env && env.buildVersion) || 0;
+    if (clientBuild) return;
+    var mt = xhs && xhs.miniTool;
+    if (!mt || typeof mt.getLaunchOptions !== 'function') return;
+    callApi(mt, 'getLaunchOptions', {}, function(ok, res){
+      var e2 = ok && res && res.miniToolEnv;
+      var v = Number(e2 && e2.buildVersion) || 0;
+      if (v) clientBuild = v;
+    }, 3000);
+  })();
+
+  function rewardApi(){
+    var mt = window.xhs && window.xhs.miniTool;
+    if (!mt || typeof mt.rewardAuthor !== 'function') return null;
+    if (!clientBuild || Math.floor(clientBuild / 1000) < 9533) return null;
+    return mt;
+  }
+
+  okRewardBtn.addEventListener('click', function(){
+    var mt = rewardApi();
+    if (!mt){ goPublishStep(); return; }
+    if (okRewardBtn.disabled) return;
+    okRewardBtn.disabled = true;
+
+    // 8 秒兜底：文档写明旧客户端会静默忽略未知事件，调用可能一直不回调
+    callApi(mt, 'rewardAuthor', {}, function(ok, res){
+      okRewardBtn.disabled = false;
+      if (!ok){
+        // 开关没开或客户端不认：静默收起入口，不打断流程也不报错
+        okRewardBtn.hidden = true;
+        if (window.console && console.log){
+          console.log('rewardAuthor failed', res && (res.errCode || res.errMsg));
+        }
+      }
+      goPublishStep();
+    }, 8000);
   });
 
   /* ================= 使用须知 =================
@@ -1948,8 +2014,6 @@
     var mt = xhs && xhs.miniTool;
     return mt && typeof mt.postNote === 'function' ? mt : null;
   }
-
-  if (postNoteApi()) publishBtn.hidden = false;
 
   function publishNote(){
     var mt = postNoteApi();

@@ -154,6 +154,8 @@
   }
   .btn-primary{background:var(--accent);color:#04241f;width:100%}
   .btn-primary:hover{background:#43d4c1}
+  .btn-gold{background:#f2c14e;color:#3a2c05;width:100%}
+  .btn-gold:hover{background:#ffd166}
   .btn-ghost{background:var(--panel-2);color:#c6cedb;border:1px solid var(--line)}
   .btn-ghost:hover{background:#22272f;border-color:#3a4351}
   .btn .k{font-size:10.5px;color:rgba(0,0,0,.45)}
@@ -544,10 +546,17 @@
 
 <div class="errbox" id="okbox" hidden>
   <div class="errcard">
-    <div class="errTitle">保存成功</div>
-    <div class="errSub">喜欢的话可以给作者点赞！</div>
-    <button class="btn btn-primary" id="okPublish" hidden>发布为小红书笔记</button>
-    <button class="btn btn-ghost" id="okClose">OK</button>
+    <div id="okStep1">
+      <div class="errTitle">下载成功</div>
+      <div class="errSub">图片已保存到本地</div>
+      <button class="btn btn-gold" id="okReward" hidden>奖励作者盟约之币</button>
+      <button class="btn btn-primary" id="okNext">中嘞</button>
+    </div>
+    <div id="okStep2" hidden>
+      <div class="errTitle">发布为小红书笔记?</div>
+      <button class="btn btn-primary" id="okPublish">快速发布</button>
+      <button class="btn btn-ghost" id="okLater">不用了</button>
+    </div>
   </div>
 </div>
 
