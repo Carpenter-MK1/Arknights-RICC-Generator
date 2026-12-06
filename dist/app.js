@@ -2022,38 +2022,19 @@
   });
 
   /* ================= 使用须知 =================
-     只在首次打开时弹。容器里走 miniTool 的 Storage（9.46+），
-     普通浏览器退回 localStorage。两边都读不到就当作没看过，再弹一次。 */
-
-  var NOTICE_KEY = 'ricc_notice_seen';
+     每次进入都弹。点「我知道了」只关掉这一次，不写任何 Storage，
+     下次冷启动照旧弹。标题旁的图标按钮负责随时再调出来。 */
 
   (function noticeGate(){
     var el = document.getElementById('notice');
     if (!el) return;
 
-    var mt = window.xhs && window.xhs.miniTool;
-    var hasStorage = mt && typeof mt.setStorage === 'function' && typeof mt.getStorage === 'function';
-
-    document.getElementById('noticeOk').addEventListener('click', function(){
-      el.hidden = true;
-      if (hasStorage){
-        callApi(mt, 'setStorage', { key: NOTICE_KEY, data: '1' }, function(){}, 3000);
-        return;
-      }
-      try { window.localStorage.setItem(NOTICE_KEY, '1'); } catch (e){}
-    });
-
-    if (hasStorage){
-      callApi(mt, 'getStorage', { key: NOTICE_KEY }, function(ok, res){
-        var seen = ok && res && String(res.data || '') === '1';
-        if (!seen) el.hidden = false;
-      }, 3000);
-      return;
+    var okBtn = document.getElementById('noticeOk');
+    if (okBtn){
+      okBtn.addEventListener('click', function(){ el.hidden = true; });
     }
 
-    var seen = false;
-    try { seen = window.localStorage.getItem(NOTICE_KEY) === '1'; } catch (e){}
-    if (!seen) el.hidden = false;
+    el.hidden = false;
   })();
 
   /* 使用须知：标题旁的小按钮，任何时候都能把弹窗调出来。
