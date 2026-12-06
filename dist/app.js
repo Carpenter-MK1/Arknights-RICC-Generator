@@ -2050,13 +2050,57 @@
 
   /* ================= 预览图全屏 =================
      点一下画布，成图铺满屏幕；再点一下任意位置关掉。
-     导 dataURL 而不是搬画布节点：搬走会丢尺寸基准，回到原位还得重算一遍比例 */
+     导 dataURL 而不是搬画布节点：搬走会丢尺寸基准，回到原位还得重算一遍比例。
+     放大后：双指捏合缩放，单指或鼠标按住拖动；点空白处仍然是关闭 */
   (function fullview(){
     var canvasEl = document.getElementById('cv');
     var box = document.getElementById('fullview');
     var img = document.getElementById('fullimg');
     if (!canvasEl || !box || !img) return;
 
+    var MAX_SCALE = 4;
+    var TAP = 8;                 // 位移小于这个数算点击，不算拖动
+
+    var scale = 1, tx = 0, ty = 0;
+    var natW = 0, natH = 0;      // 没变换时的布局尺寸，钳边界要用
+    var baseScale = 1, baseTx = 0, baseTy = 0;
+    var pinchDist = 0, pinchX = 0, pinchY = 0;
+    var dragX = 0, dragY = 0, moved = 0;
+    var pinching = false, mDown = false;
+
+    function paint(animate){
+      img.style.transition = animate ? 'transform .16s ease-out' : 'none';
+      img.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2)
+        + 'px) scale(' + scale.toFixed(4) + ')';
+      box.className = scale > 1.001 ? 'fullview is-zoom' : 'fullview';
+    }
+
+    function measure(){
+      if (img.offsetWidth) { natW = img.offsetWidth; natH = img.offsetHeight; }
+    }
+
+    /* 只在图确实超出视口的方向上让拖，否则能把图拖出屏幕再也找不回来 */
+    function clamp(){
+      var maxX = Math.max(0, (natW * scale - box.clientWidth) / 2);
+      var maxY = Math.max(0, (natH * scale - box.clientHeight) / 2);
+      if (tx > maxX) tx = maxX;
+      if (tx < -maxX) tx = -maxX;
+      if (ty > maxY) ty = maxY;
+      if (ty < -maxY) ty = -maxY;
+    }
+
+    function reset(){
+      scale = 1; tx = 0; ty = 0;
+      paint(false);
+    }
+
+    function close(){
+      box.hidden = true;
+      img.removeAttribute('src');   // 大图别留在内存里
+      reset();
+    }
+
+    /* ---- 打开 ---- */
     canvasEl.addEventListener('click', function(){
       var url;
       try {
@@ -2065,13 +2109,121 @@
         toast('预览图导不出来，先保存试试？');
         return;
       }
+      reset();
+      img.onload = measure;         // dataURL 解码完才量得准
       img.src = url;
       box.hidden = false;
+      measure();
     });
 
-    box.addEventListener('click', function(){
-      box.hidden = true;
-      img.removeAttribute('src');   // 大图别留在内存里
+    /* ---- 双指捏合 ---- */
+    function span(t){
+      var dx = t[0].clientX - t[1].clientX;
+      var dy = t[0].clientY - t[1].clientY;
+      return Math.sqrt(dx * dx + dy * dy) || 1;
+    }
+
+    box.addEventListener('touchstart', function(e){
+      var t = e.touches;
+      if (t.length >= 2){
+        pinching = true;
+        pinchDist = span(t);
+        pinchX = (t[0].clientX + t[1].clientX) / 2;
+        pinchY = (t[0].clientY + t[1].clientY) / 2;
+        baseScale = scale; baseTx = tx; baseTy = ty;
+        moved = TAP;              // 双指期间一律不算点击
+        return;
+      }
+      if (!t.length) return;
+      pinching = false;
+      dragX = t[0].clientX;
+      dragY = t[0].clientY;
+      moved = 0;
+    });
+
+    box.addEventListener('touchmove', function(e){
+      var t = e.touches;
+      if (pinching && t.length >= 2){
+        var s = baseScale * (span(t) / pinchDist);
+        if (s < 1) s = 1;
+        if (s > MAX_SCALE) s = MAX_SCALE;
+        /* 以两指起点中点为锚缩放：中点压住的那块图必须原地不动 */
+        var r = box.getBoundingClientRect();
+        var ax = pinchX - r.left - r.width / 2;
+        var ay = pinchY - r.top - r.height / 2;
+        var px = (ax - baseTx) / baseScale;
+        var py = (ay - baseTy) / baseScale;
+        /* 再加中点相对起点的位移，双指整体挪的时候跟着走 */
+        var mx = (t[0].clientX + t[1].clientX) / 2 - pinchX;
+        var my = (t[0].clientY + t[1].clientY) / 2 - pinchY;
+        tx = ax - px * s + mx;
+        ty = ay - py * s + my;
+        scale = s;
+        clamp();
+        paint(false);
+        e.preventDefault();
+        return;
+      }
+      if (pinching || !t.length) return;
+
+      var dx = t[0].clientX - dragX;
+      var dy = t[0].clientY - dragY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      dragX = t[0].clientX;
+      dragY = t[0].clientY;
+      e.preventDefault();
+      if (scale <= 1) return;
+
+      tx += dx;
+      ty += dy;
+      clamp();
+      paint(false);
+    });
+
+    box.addEventListener('touchend', function(e){
+      var t = e.touches;
+      if (t.length === 1){
+        /* 双指松掉一根，剩下那根重新起算，不然位置会跳一下 */
+        pinching = false;
+        dragX = t[0].clientX;
+        dragY = t[0].clientY;
+        moved = TAP;
+        return;
+      }
+      if (t.length) return;
+      pinching = false;
+      if (moved < TAP) close();
+    });
+
+    /* ---- 鼠标拖动：桌面上放大后总得能挪 ---- */
+    box.addEventListener('mousedown', function(e){
+      if (e.button !== 0) return;   // 只认左键
+      mDown = true;
+      moved = 0;
+      dragX = e.clientX;
+      dragY = e.clientY;
+      e.preventDefault();           // 别让浏览器把 img 当链接拖走
+    });
+
+    document.addEventListener('mousemove', function(e){
+      if (!mDown) return;
+      var dx = e.clientX - dragX;
+      var dy = e.clientY - dragY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      dragX = e.clientX;
+      dragY = e.clientY;
+      if (scale <= 1 || box.hidden) return;
+
+      tx += dx;
+      ty += dy;
+      clamp();
+      paint(false);
+    });
+
+    document.addEventListener('mouseup', function(){
+      if (!mDown) return;
+      mDown = false;
+      if (!box.hidden && moved < TAP) close();
     });
   })();
 
