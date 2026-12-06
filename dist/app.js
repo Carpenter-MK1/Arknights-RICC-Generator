@@ -33,6 +33,7 @@
     officialIndex: 0,
     postSrc: null,
     post: null,
+    postAlpha: false,         // 配图里是否有成片的透明像素（抠图立绘才有）
     avatarSrc: null,
     avatar: null,
     avatarBg: '',             // 头像底色，空字符串表示透明底
@@ -237,6 +238,29 @@
     return fadeLayerCv;
   }
 
+  /* 判断裁剪结果里有没有成片的透明像素。
+     只认「透明面积够大」的图：普通照片边缘那点抗锯齿半透明不算，
+     否则每张图都会被当成抠图，照片区的白卡会被整个挖掉、白色渐隐也没了。
+     分块读，避免大图一次性 getImageData 撑爆内存 */
+  function postHasAlpha(c){
+    if (!c || !c.width || !c.height) return false;
+    var g;
+    try { g = c.getContext('2d'); } catch (e){ return false; }
+    var w = c.width, h = c.height, band = 256, hit = 0;
+    for (var y0 = 0; y0 < h; y0 += band){
+      var bh = Math.min(band, h - y0);
+      var d;
+      try { d = g.getImageData(0, y0, w, bh).data; } catch (e){ return true; }
+      for (var i = 3; i < d.length; i += 16){
+        if (d[i] < 250){
+          hit++;
+          if (hit > 64) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function renderEmpty(){
     cv.width = 860;
     cv.height = 540;
@@ -314,6 +338,9 @@
 
     /* ---- 画布尺寸 ---- */
     var withBg = state.bg === 'gray';
+    // 只有真的带成片透明像素的图才挖孔。普通照片挖了没意义 ——
+    // 照片本来就铺满，孔挖了也看不见，反而把底部的白色渐隐换成看不见的 alpha 渐隐
+    var cutOut = !withBg && state.postAlpha;
     var off = withBg ? Math.round(margin) : 0;
     var outW = Math.round(cardW + off * 2);
     var outH = Math.round(cardH + off * 2);
@@ -346,6 +373,15 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, cardW, cardH);
 
+    // 透明底 + 抠图：把照片矩形从白卡上挖空，图片自带的透明像素才是真 α=0。
+    // 仿游戏模式下卡片下面垫着底图，挖了会直接露出底图，所以不做
+    if (cutOut){
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillRect(0, picH, cardW, imgH);
+      ctx.restore();
+    }
+
     // 照片
     ctx.drawImage(post, 0, picH, cardW, imgH);
 
@@ -354,6 +390,9 @@
     // 阶梯感来自 8-bit 量化：222px 的带子里 alpha 只有 255 级可用，每像素跨 1 级
     // 就会留下平行条纹。这里先按 2 倍高画到离屏层再缩回，缩放时的双线性插值
     // 能产生半级中间值，把台阶打散；色标也从 24 段加到 128 段，去掉折线痕迹
+    // 仿游戏、普通照片、抠图三种情况都用同一条白渐变：
+    // 透明底挖了孔的，白渐变叠在透明区上会从透明渐变成白，正好当底部收口；
+    // 不这么叠的话，照片区底边会是一条「透明 → 白卡」的硬边
     var layer = buildFadeLayer(cardW, fadeH, 1.775);
     ctx.drawImage(layer, 0, picH + imgH - fadeH, cardW, fadeH);
 
@@ -1120,6 +1159,7 @@
     var node = buildThumb(c, 'thumb', '配图', c.width + ' × ' + c.height, function(){
       openCrop('rect', state.postSrc, function(result){
         state.post = result;
+        state.postAlpha = postHasAlpha(result);
         applyPost();
         renderCard();
       });
@@ -1183,6 +1223,7 @@
       state.postSrc = img;
       openCrop('rect', img, function(result){
         state.post = result;
+        state.postAlpha = postHasAlpha(result);
         applyPost();
         renderCard();
       });
@@ -1777,22 +1818,41 @@
 
     var hasTemp = typeof mt.writeTempFile === 'function';
 
-    // 尝试顺序：无损优先 → 走临时文件 → 实在不行才把大 base64 直接塞给相册
+    // 透明底只出 PNG：JPEG 没有 alpha，一降级透明立刻变实底。
+    // 仿游戏是满铺的不透明图，保留 JPEG 兜底，免得大图存不出去
+    var pngOnly = state.bg !== 'gray';
+
+    // 尝试顺序：无损优先 → 走临时文件 → 临时文件不行就直传 → 实在不行才降 JPEG
     var plan = [];
     if (hasTemp){
       plan.push({ via: 'temp', q: -1, name: 'PNG（无损）' });
-      plan.push({ via: 'temp', q: 0.85, name: 'JPEG q0.85' });
-    } else if (png.length <= MAX_B64){
-      plan.push({ via: 'direct', q: -1, name: 'PNG（无损）' });
+      if (!pngOnly) plan.push({ via: 'temp', q: 0.85, name: 'JPEG q0.85' });
     }
-    plan.push({ via: 'direct', q: 0.85, name: 'JPEG q0.85' });
-    plan.push({ via: 'direct', q: 0.70, name: 'JPEG q0.70' });
+    // 直传 PNG 兜底：临时文件接口挂了、或只有直传通道时都得留这一条。
+    // 透明底必须留（它没有 JPEG 可退）；仿游戏只在没有 temp 通道时才加，
+    // 保持它原来的「temp PNG → temp JPEG → 直传 JPEG」顺序不变
+    if (png.length <= MAX_B64 && (pngOnly || !hasTemp)){
+      plan.push({ via: 'direct', q: -1, name: 'PNG（无损，直传）' });
+    }
+    if (!pngOnly){
+      plan.push({ via: 'direct', q: 0.85, name: 'JPEG q0.85' });
+      plan.push({ via: 'direct', q: 0.70, name: 'JPEG q0.70' });
+    }
+
+    if (!plan.length){
+      done(false, '透明底只能存 PNG，但这张图有 ' + kbOf(png) + ' KB，'
+        + '超过了直传上限（' + Math.round(MAX_B64 / 1024) + ' KB），当前容器又不支持临时文件。'
+        + '\n\n图片：' + sizeDesc()
+        + '\n可以先切回「仿游戏」保存，或者换一张小一点的图。');
+      return;
+    }
 
     var idx = 0;
     var trail = [];
 
     function giveUp(reason){
       done(false, '保存失败：' + reason + '\n\n图片：' + sizeDesc()
+        + (pngOnly ? '\n透明底只走 PNG，没有降级到 JPEG（降了就丢透明）' : '')
         + '\n尝试记录：\n' + trail.join('\n'));
     }
 
@@ -1994,6 +2054,44 @@
     var seen = false;
     try { seen = window.localStorage.getItem(NOTICE_KEY) === '1'; } catch (e){}
     if (!seen) el.hidden = false;
+  })();
+
+  /* 使用须知：标题旁的小按钮，任何时候都能把弹窗调出来。
+     自动弹的那次由上面的 noticeGate 负责，两边互不影响 */
+  (function noticeEntry(){
+    var noticeEl = document.getElementById('notice');
+    var btnN = document.getElementById('btnNotice');
+
+    if (btnN && noticeEl){
+      btnN.addEventListener('click', function(){ noticeEl.hidden = false; });
+    }
+  })();
+
+  /* ================= 预览图全屏 =================
+     点一下画布，成图铺满屏幕；再点一下任意位置关掉。
+     导 dataURL 而不是搬画布节点：搬走会丢尺寸基准，回到原位还得重算一遍比例 */
+  (function fullview(){
+    var canvasEl = document.getElementById('cv');
+    var box = document.getElementById('fullview');
+    var img = document.getElementById('fullimg');
+    if (!canvasEl || !box || !img) return;
+
+    canvasEl.addEventListener('click', function(){
+      var url;
+      try {
+        url = canvasEl.toDataURL('image/png');
+      } catch (e){
+        toast('预览图导不出来，先保存试试？');
+        return;
+      }
+      img.src = url;
+      box.hidden = false;
+    });
+
+    box.addEventListener('click', function(){
+      box.hidden = true;
+      img.removeAttribute('src');   // 大图别留在内存里
+    });
   })();
 
   /* ================= 发布为小红书笔记 =================

@@ -47,7 +47,7 @@
   .panel{
     width:376px;flex:0 0 376px;height:100%;overflow-y:auto;
     background:var(--panel);border-right:1px solid var(--line);
-    padding:calc(var(--safe-top) + 24px) 20px 40px;
+    padding:calc(var(--safe-top) + 24px) 20px 20px;
   }
   .panel::-webkit-scrollbar{width:8px}
   .panel::-webkit-scrollbar-thumb{background:#2a3038;border-radius:4px}
@@ -57,6 +57,17 @@
   .brand-mark{width:42px;height:42px;flex:0 0 42px;display:block}
   .brand-txt{display:flex;flex-direction:column;min-width:0}
   .brand h1{font-size:15px;font-weight:600;line-height:1.35}
+  /* 使用须知：标题行尾的圆形小图标，20px，只画一个 i */
+  .brand-row{display:flex;align-items:center;min-width:0}
+  .brand-help{
+    flex:0 0 auto;margin-left:7px;
+    width:20px;height:20px;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    background:transparent;border:1px solid var(--line);border-radius:50%;
+    color:#8b95a5;cursor:pointer;transition:.16s;
+  }
+  .brand-help svg{display:block}
+  .brand-help:hover{color:#c6cedb;border-color:#4a5568}
   .sub{font-size:11.5px;color:var(--muted);margin:8px 0 22px;line-height:1.65}
 
   .field{margin-bottom:18px}
@@ -172,6 +183,21 @@
   #cv{
     display:block;height:86vh;max-height:100%;width:auto;max-width:100%;
     box-shadow:0 26px 80px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.06);
+    cursor:zoom-in;
+  }
+
+  /* 预览图全屏：点画布打开，点任意处关掉。
+     用 dataURL 铺一张 img，不搬画布节点——搬过去尺寸基准会变，回来还得重算 */
+  .fullview{
+    position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;
+    background:#05070a;cursor:zoom-out;
+    display:flex;align-items:center;justify-content:center;
+    padding:10px;
+  }
+  .fullview[hidden]{display:none}
+  .fullview img{
+    display:block;max-width:100%;max-height:100%;width:auto;height:auto;
+    box-shadow:0 26px 80px rgba(0,0,0,.72);
   }
 
   .modal{
@@ -274,8 +300,26 @@
   .noticeMeta{
     margin-top:14px;padding-top:12px;border-top:1px solid #242b34;
     font-size:11.5px;line-height:1.7;color:#7d8798;
-    text-align:center;word-break:break-all;
+    text-align:center;word-break:normal;overflow-wrap:break-word;
   }
+  /* 使用须知：正文 + 协议 + 更新日志整体滚动，按钮固定在底部 */
+  .noticeCard{max-height:calc(100vh - 56px);display:flex;flex-direction:column}
+  .noticeScroll{
+    flex:1;min-height:0;overflow-y:auto;margin-top:14px;
+    padding-right:4px;-webkit-overflow-scrolling:touch;
+  }
+  .noticeScroll::-webkit-scrollbar{width:6px}
+  .noticeScroll::-webkit-scrollbar-thumb{background:#2a3038;border-radius:3px}
+  .noticeScroll::-webkit-scrollbar-track{background:transparent}
+  .noticeScroll .noticeBody{margin-top:0}
+  .noticeLog{margin-top:16px;padding-top:14px;border-top:1px solid #242b34}
+  .noticeLog h4{font-size:12.5px;font-weight:600;color:#dfe5ee;margin-bottom:10px}
+  .logItem{font-size:12px;line-height:1.78;color:#8f99a9}
+  .logItem + .logItem{margin-top:13px}
+  .logItem b{display:block;color:#c3ccd9;font-weight:600;margin-bottom:4px}
+  .logItem ul{list-style:none}
+  .logItem li{position:relative;padding-left:11px}
+  .logItem li:before{content:'·';position:absolute;left:2px;color:#8f99a9}
 
   /* ===== 干员检索弹窗 ===== */
   .charcard{
@@ -425,7 +469,7 @@
 <body>
 
 <aside class="panel">
-  <div class="brand"><svg class="brand-mark" viewBox="0 0 60.49 59.51" aria-hidden="true" focusable="false"><path fill="#fff" d="M44.87,8.44H15.62c-3.7,0-6.69,3-6.69,6.7v29.24c0,3.7,3,6.7,6.69,6.7h29.24c3.7,0,6.69-3,6.69-6.7V15.13c0-3.7-3-6.7-6.69-6.7ZM41.24,39.14h-9.91c-.2.15-.39.29-.6.45-3.39,2.52-6.92,4.98-10.52,7.33l-3.12-4.76c3.5-2.29,6.94-4.69,10.24-7.13,3.26-2.42,3.9-3.07,4.41-4.06.71-1.35,2.06-5.33-.1-7.45-.93-.91-2.41-1.41-3.93-1.34-1.46.07-2.75.64-3.53,1.56-.82.97-1.16,2.46-.91,3.98.31,1.87,1.45,3.52,3.13,4.53l-2.93,4.88c-3.11-1.87-5.23-4.96-5.82-8.48-.53-3.19.26-6.32,2.17-8.59,1.8-2.13,4.57-3.43,7.61-3.58,3.13-.16,6.11.93,8.19,2.96,4.18,4.1,3.01,10.13,1.47,13.51h4.14v6.18ZM42.77,18.22c-1.56,0-2.82-1.26-2.82-2.82s1.26-2.82,2.82-2.82,2.82,1.26,2.82,2.82-1.26,2.82-2.82,2.82Z"/></svg><div class="brand-txt"><h1>罗德岛朋友圈生成器</h1><span class="credit">Powered by MayoSoda</span></div></div>
+  <div class="brand"><svg class="brand-mark" viewBox="0 0 60.49 59.51" aria-hidden="true" focusable="false"><path fill="#fff" d="M44.87,8.44H15.62c-3.7,0-6.69,3-6.69,6.7v29.24c0,3.7,3,6.7,6.69,6.7h29.24c3.7,0,6.69-3,6.69-6.7V15.13c0-3.7-3-6.7-6.69-6.7ZM41.24,39.14h-9.91c-.2.15-.39.29-.6.45-3.39,2.52-6.92,4.98-10.52,7.33l-3.12-4.76c3.5-2.29,6.94-4.69,10.24-7.13,3.26-2.42,3.9-3.07,4.41-4.06.71-1.35,2.06-5.33-.1-7.45-.93-.91-2.41-1.41-3.93-1.34-1.46.07-2.75.64-3.53,1.56-.82.97-1.16,2.46-.91,3.98.31,1.87,1.45,3.52,3.13,4.53l-2.93,4.88c-3.11-1.87-5.23-4.96-5.82-8.48-.53-3.19.26-6.32,2.17-8.59,1.8-2.13,4.57-3.43,7.61-3.58,3.13-.16,6.11.93,8.19,2.96,4.18,4.1,3.01,10.13,1.47,13.51h4.14v6.18ZM42.77,18.22c-1.56,0-2.82-1.26-2.82-2.82s1.26-2.82,2.82-2.82,2.82,1.26,2.82,2.82-1.26,2.82-2.82,2.82Z"/></svg><div class="brand-txt"><div class="brand-row"><h1>罗德岛朋友圈生成器</h1><button class="brand-help" id="btnNotice" aria-label="使用须知" title="使用须知"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="2.9" r=".85" fill="currentColor"/><path d="M6 5.1v4.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button></div><span class="credit">Powered by MayoSoda</span></div></div>
 
   <div class="field">
     <div class="label"><span>配图</span><span class="tag">必填</span></div>
@@ -561,15 +605,39 @@
 </div>
 
 <div class="errbox" id="notice" hidden>
-  <div class="errcard">
+  <div class="errcard noticeCard">
     <div class="errTitle">使用须知</div>
-    <div class="noticeBody">
-      <p>1. 本工具内使用的游戏图片等，其版权属于上海鹰角网络科技有限公司及其关联公司。</p>
-      <p>2. 本工具以 CC BY-NC-SA 4.0 开源协议分享，仅供游戏爱好者学习交流使用，严禁用于商业用途。</p>
-      <p>3. 严禁利用本工具制作、传播任何违反法律法规或公序良俗的内容，由此产生的一切后果由使用者自行承担。</p>
-    </div>
-    <div class="noticeMeta">
-      <p>GitHub 仓库: Carpenter-MK1/Arknights-RICC-Generator</p>
+    <div class="noticeScroll">
+      <div class="noticeBody">
+        <p>1. 本工具内使用的游戏图片等，其版权属于上海鹰角网络科技有限公司及其关联公司。</p>
+        <p>2. 本工具以 CC BY-NC-SA 4.0 开源协议分享，仅供游戏爱好者学习交流使用，严禁用于商业用途。</p>
+        <p>3. 严禁利用本工具制作、传播任何违反法律法规或公序良俗的内容，由此产生的一切后果由使用者自行承担。</p>
+      </div>
+      <div class="noticeMeta">
+        <p>GitHub 仓库: Carpenter-MK1/Arknights-RICC-Generator</p>
+      </div>
+      <div class="noticeLog">
+        <h4>更新日志</h4>
+        <div class="logItem">
+          <b>2026-12-6</b>
+          <ul>
+            <li>在上传透明底插图时会保留透明效果，选择「简略小卡」→「透明底」，可以产出类似合影透卡的素材。</li>
+            <li>点击预览图后可以全屏预览，再次点击后返回。</li>
+          </ul>
+        </div>
+        <div class="logItem">
+          <b>2026-12-4</b>
+          <ul>
+            <li>新增横版详情页的生成。</li>
+          </ul>
+        </div>
+        <div class="logItem">
+          <b>2026-12-3</b>
+          <ul>
+            <li>接入森空岛头像库，可以快速生成立绘头像。</li>
+          </ul>
+        </div>
+      </div>
     </div>
     <button class="btn btn-primary" id="noticeOk">我知道了</button>
   </div>
@@ -638,6 +706,9 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- 预览图全屏 -->
+<div class="fullview" id="fullview" hidden><img id="fullimg" alt=""></div>
 
 <script src="./app.js"></script>
 </body>

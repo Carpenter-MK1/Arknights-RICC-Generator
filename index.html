@@ -47,7 +47,7 @@
   .panel{
     width:376px;flex:0 0 376px;height:100%;overflow-y:auto;
     background:var(--panel);border-right:1px solid var(--line);
-    padding:calc(var(--safe-top) + 24px) 20px 40px;
+    padding:calc(var(--safe-top) + 24px) 20px 20px;
   }
   .panel::-webkit-scrollbar{width:8px}
   .panel::-webkit-scrollbar-thumb{background:#2a3038;border-radius:4px}
@@ -57,6 +57,17 @@
   .brand-mark{width:42px;height:42px;flex:0 0 42px;display:block}
   .brand-txt{display:flex;flex-direction:column;min-width:0}
   .brand h1{font-size:15px;font-weight:600;line-height:1.35}
+  /* 使用须知：标题行尾的圆形小图标，20px，只画一个 i */
+  .brand-row{display:flex;align-items:center;min-width:0}
+  .brand-help{
+    flex:0 0 auto;margin-left:7px;
+    width:20px;height:20px;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    background:transparent;border:1px solid var(--line);border-radius:50%;
+    color:#8b95a5;cursor:pointer;transition:.16s;
+  }
+  .brand-help svg{display:block}
+  .brand-help:hover{color:#c6cedb;border-color:#4a5568}
   .sub{font-size:11.5px;color:var(--muted);margin:8px 0 22px;line-height:1.65}
 
   .field{margin-bottom:18px}
@@ -172,6 +183,21 @@
   #cv{
     display:block;height:86vh;max-height:100%;width:auto;max-width:100%;
     box-shadow:0 26px 80px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.06);
+    cursor:zoom-in;
+  }
+
+  /* 预览图全屏：点画布打开，点任意处关掉。
+     用 dataURL 铺一张 img，不搬画布节点——搬过去尺寸基准会变，回来还得重算 */
+  .fullview{
+    position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;
+    background:#05070a;cursor:zoom-out;
+    display:flex;align-items:center;justify-content:center;
+    padding:10px;
+  }
+  .fullview[hidden]{display:none}
+  .fullview img{
+    display:block;max-width:100%;max-height:100%;width:auto;height:auto;
+    box-shadow:0 26px 80px rgba(0,0,0,.72);
   }
 
   .modal{
@@ -274,8 +300,26 @@
   .noticeMeta{
     margin-top:14px;padding-top:12px;border-top:1px solid #242b34;
     font-size:11.5px;line-height:1.7;color:#7d8798;
-    text-align:center;word-break:break-all;
+    text-align:center;word-break:normal;overflow-wrap:break-word;
   }
+  /* 使用须知：正文 + 协议 + 更新日志整体滚动，按钮固定在底部 */
+  .noticeCard{max-height:calc(100vh - 56px);display:flex;flex-direction:column}
+  .noticeScroll{
+    flex:1;min-height:0;overflow-y:auto;margin-top:14px;
+    padding-right:4px;-webkit-overflow-scrolling:touch;
+  }
+  .noticeScroll::-webkit-scrollbar{width:6px}
+  .noticeScroll::-webkit-scrollbar-thumb{background:#2a3038;border-radius:3px}
+  .noticeScroll::-webkit-scrollbar-track{background:transparent}
+  .noticeScroll .noticeBody{margin-top:0}
+  .noticeLog{margin-top:16px;padding-top:14px;border-top:1px solid #242b34}
+  .noticeLog h4{font-size:12.5px;font-weight:600;color:#dfe5ee;margin-bottom:10px}
+  .logItem{font-size:12px;line-height:1.78;color:#8f99a9}
+  .logItem + .logItem{margin-top:13px}
+  .logItem b{display:block;color:#c3ccd9;font-weight:600;margin-bottom:4px}
+  .logItem ul{list-style:none}
+  .logItem li{position:relative;padding-left:11px}
+  .logItem li:before{content:'·';position:absolute;left:2px;color:#8f99a9}
 
   /* ===== 干员检索弹窗 ===== */
   .charcard{
@@ -425,7 +469,7 @@
 <body>
 
 <aside class="panel">
-  <div class="brand"><svg class="brand-mark" viewBox="0 0 60.49 59.51" aria-hidden="true" focusable="false"><path fill="#fff" d="M44.87,8.44H15.62c-3.7,0-6.69,3-6.69,6.7v29.24c0,3.7,3,6.7,6.69,6.7h29.24c3.7,0,6.69-3,6.69-6.7V15.13c0-3.7-3-6.7-6.69-6.7ZM41.24,39.14h-9.91c-.2.15-.39.29-.6.45-3.39,2.52-6.92,4.98-10.52,7.33l-3.12-4.76c3.5-2.29,6.94-4.69,10.24-7.13,3.26-2.42,3.9-3.07,4.41-4.06.71-1.35,2.06-5.33-.1-7.45-.93-.91-2.41-1.41-3.93-1.34-1.46.07-2.75.64-3.53,1.56-.82.97-1.16,2.46-.91,3.98.31,1.87,1.45,3.52,3.13,4.53l-2.93,4.88c-3.11-1.87-5.23-4.96-5.82-8.48-.53-3.19.26-6.32,2.17-8.59,1.8-2.13,4.57-3.43,7.61-3.58,3.13-.16,6.11.93,8.19,2.96,4.18,4.1,3.01,10.13,1.47,13.51h4.14v6.18ZM42.77,18.22c-1.56,0-2.82-1.26-2.82-2.82s1.26-2.82,2.82-2.82,2.82,1.26,2.82,2.82-1.26,2.82-2.82,2.82Z"/></svg><div class="brand-txt"><h1>罗德岛朋友圈生成器</h1><span class="credit">Powered by MayoSoda</span></div></div>
+  <div class="brand"><svg class="brand-mark" viewBox="0 0 60.49 59.51" aria-hidden="true" focusable="false"><path fill="#fff" d="M44.87,8.44H15.62c-3.7,0-6.69,3-6.69,6.7v29.24c0,3.7,3,6.7,6.69,6.7h29.24c3.7,0,6.69-3,6.69-6.7V15.13c0-3.7-3-6.7-6.69-6.7ZM41.24,39.14h-9.91c-.2.15-.39.29-.6.45-3.39,2.52-6.92,4.98-10.52,7.33l-3.12-4.76c3.5-2.29,6.94-4.69,10.24-7.13,3.26-2.42,3.9-3.07,4.41-4.06.71-1.35,2.06-5.33-.1-7.45-.93-.91-2.41-1.41-3.93-1.34-1.46.07-2.75.64-3.53,1.56-.82.97-1.16,2.46-.91,3.98.31,1.87,1.45,3.52,3.13,4.53l-2.93,4.88c-3.11-1.87-5.23-4.96-5.82-8.48-.53-3.19.26-6.32,2.17-8.59,1.8-2.13,4.57-3.43,7.61-3.58,3.13-.16,6.11.93,8.19,2.96,4.18,4.1,3.01,10.13,1.47,13.51h4.14v6.18ZM42.77,18.22c-1.56,0-2.82-1.26-2.82-2.82s1.26-2.82,2.82-2.82,2.82,1.26,2.82,2.82-1.26,2.82-2.82,2.82Z"/></svg><div class="brand-txt"><div class="brand-row"><h1>罗德岛朋友圈生成器</h1><button class="brand-help" id="btnNotice" aria-label="使用须知" title="使用须知"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="2.9" r=".85" fill="currentColor"/><path d="M6 5.1v4.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button></div><span class="credit">Powered by MayoSoda</span></div></div>
 
   <div class="field">
     <div class="label"><span>配图</span><span class="tag">必填</span></div>
@@ -561,15 +605,39 @@
 </div>
 
 <div class="errbox" id="notice" hidden>
-  <div class="errcard">
+  <div class="errcard noticeCard">
     <div class="errTitle">使用须知</div>
-    <div class="noticeBody">
-      <p>1. 本工具内使用的游戏图片等，其版权属于上海鹰角网络科技有限公司及其关联公司。</p>
-      <p>2. 本工具以 CC BY-NC-SA 4.0 开源协议分享，仅供游戏爱好者学习交流使用，严禁用于商业用途。</p>
-      <p>3. 严禁利用本工具制作、传播任何违反法律法规或公序良俗的内容，由此产生的一切后果由使用者自行承担。</p>
-    </div>
-    <div class="noticeMeta">
-      <p>GitHub 仓库: Carpenter-MK1/Arknights-RICC-Generator</p>
+    <div class="noticeScroll">
+      <div class="noticeBody">
+        <p>1. 本工具内使用的游戏图片等，其版权属于上海鹰角网络科技有限公司及其关联公司。</p>
+        <p>2. 本工具以 CC BY-NC-SA 4.0 开源协议分享，仅供游戏爱好者学习交流使用，严禁用于商业用途。</p>
+        <p>3. 严禁利用本工具制作、传播任何违反法律法规或公序良俗的内容，由此产生的一切后果由使用者自行承担。</p>
+      </div>
+      <div class="noticeMeta">
+        <p>GitHub 仓库: Carpenter-MK1/Arknights-RICC-Generator</p>
+      </div>
+      <div class="noticeLog">
+        <h4>更新日志</h4>
+        <div class="logItem">
+          <b>2026-12-6</b>
+          <ul>
+            <li>在上传透明底插图时会保留透明效果，选择「简略小卡」→「透明底」，可以产出类似合影透卡的素材。</li>
+            <li>点击预览图后可以全屏预览，再次点击后返回。</li>
+          </ul>
+        </div>
+        <div class="logItem">
+          <b>2026-12-4</b>
+          <ul>
+            <li>新增横版详情页的生成。</li>
+          </ul>
+        </div>
+        <div class="logItem">
+          <b>2026-12-3</b>
+          <ul>
+            <li>接入森空岛头像库，可以快速生成立绘头像。</li>
+          </ul>
+        </div>
+      </div>
     </div>
     <button class="btn btn-primary" id="noticeOk">我知道了</button>
   </div>
@@ -639,6 +707,9 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- 预览图全屏 -->
+<div class="fullview" id="fullview" hidden><img id="fullimg" alt=""></div>
+
 <script>
 
 (function(){
@@ -675,6 +746,7 @@
     officialIndex: 0,
     postSrc: null,
     post: null,
+    postAlpha: false,         // 配图里是否有成片的透明像素（抠图立绘才有）
     avatarSrc: null,
     avatar: null,
     avatarBg: '',             // 头像底色，空字符串表示透明底
@@ -879,6 +951,29 @@
     return fadeLayerCv;
   }
 
+  /* 判断裁剪结果里有没有成片的透明像素。
+     只认「透明面积够大」的图：普通照片边缘那点抗锯齿半透明不算，
+     否则每张图都会被当成抠图，照片区的白卡会被整个挖掉、白色渐隐也没了。
+     分块读，避免大图一次性 getImageData 撑爆内存 */
+  function postHasAlpha(c){
+    if (!c || !c.width || !c.height) return false;
+    var g;
+    try { g = c.getContext('2d'); } catch (e){ return false; }
+    var w = c.width, h = c.height, band = 256, hit = 0;
+    for (var y0 = 0; y0 < h; y0 += band){
+      var bh = Math.min(band, h - y0);
+      var d;
+      try { d = g.getImageData(0, y0, w, bh).data; } catch (e){ return true; }
+      for (var i = 3; i < d.length; i += 16){
+        if (d[i] < 250){
+          hit++;
+          if (hit > 64) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function renderEmpty(){
     cv.width = 860;
     cv.height = 540;
@@ -956,6 +1051,9 @@
 
     /* ---- 画布尺寸 ---- */
     var withBg = state.bg === 'gray';
+    // 只有真的带成片透明像素的图才挖孔。普通照片挖了没意义 ——
+    // 照片本来就铺满，孔挖了也看不见，反而把底部的白色渐隐换成看不见的 alpha 渐隐
+    var cutOut = !withBg && state.postAlpha;
     var off = withBg ? Math.round(margin) : 0;
     var outW = Math.round(cardW + off * 2);
     var outH = Math.round(cardH + off * 2);
@@ -988,6 +1086,15 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, cardW, cardH);
 
+    // 透明底 + 抠图：把照片矩形从白卡上挖空，图片自带的透明像素才是真 α=0。
+    // 仿游戏模式下卡片下面垫着底图，挖了会直接露出底图，所以不做
+    if (cutOut){
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillRect(0, picH, cardW, imgH);
+      ctx.restore();
+    }
+
     // 照片
     ctx.drawImage(post, 0, picH, cardW, imgH);
 
@@ -996,6 +1103,9 @@
     // 阶梯感来自 8-bit 量化：222px 的带子里 alpha 只有 255 级可用，每像素跨 1 级
     // 就会留下平行条纹。这里先按 2 倍高画到离屏层再缩回，缩放时的双线性插值
     // 能产生半级中间值，把台阶打散；色标也从 24 段加到 128 段，去掉折线痕迹
+    // 仿游戏、普通照片、抠图三种情况都用同一条白渐变：
+    // 透明底挖了孔的，白渐变叠在透明区上会从透明渐变成白，正好当底部收口；
+    // 不这么叠的话，照片区底边会是一条「透明 → 白卡」的硬边
     var layer = buildFadeLayer(cardW, fadeH, 1.775);
     ctx.drawImage(layer, 0, picH + imgH - fadeH, cardW, fadeH);
 
@@ -1762,6 +1872,7 @@
     var node = buildThumb(c, 'thumb', '配图', c.width + ' × ' + c.height, function(){
       openCrop('rect', state.postSrc, function(result){
         state.post = result;
+        state.postAlpha = postHasAlpha(result);
         applyPost();
         renderCard();
       });
@@ -1825,6 +1936,7 @@
       state.postSrc = img;
       openCrop('rect', img, function(result){
         state.post = result;
+        state.postAlpha = postHasAlpha(result);
         applyPost();
         renderCard();
       });
@@ -2419,22 +2531,41 @@
 
     var hasTemp = typeof mt.writeTempFile === 'function';
 
-    // 尝试顺序：无损优先 → 走临时文件 → 实在不行才把大 base64 直接塞给相册
+    // 透明底只出 PNG：JPEG 没有 alpha，一降级透明立刻变实底。
+    // 仿游戏是满铺的不透明图，保留 JPEG 兜底，免得大图存不出去
+    var pngOnly = state.bg !== 'gray';
+
+    // 尝试顺序：无损优先 → 走临时文件 → 临时文件不行就直传 → 实在不行才降 JPEG
     var plan = [];
     if (hasTemp){
       plan.push({ via: 'temp', q: -1, name: 'PNG（无损）' });
-      plan.push({ via: 'temp', q: 0.85, name: 'JPEG q0.85' });
-    } else if (png.length <= MAX_B64){
-      plan.push({ via: 'direct', q: -1, name: 'PNG（无损）' });
+      if (!pngOnly) plan.push({ via: 'temp', q: 0.85, name: 'JPEG q0.85' });
     }
-    plan.push({ via: 'direct', q: 0.85, name: 'JPEG q0.85' });
-    plan.push({ via: 'direct', q: 0.70, name: 'JPEG q0.70' });
+    // 直传 PNG 兜底：临时文件接口挂了、或只有直传通道时都得留这一条。
+    // 透明底必须留（它没有 JPEG 可退）；仿游戏只在没有 temp 通道时才加，
+    // 保持它原来的「temp PNG → temp JPEG → 直传 JPEG」顺序不变
+    if (png.length <= MAX_B64 && (pngOnly || !hasTemp)){
+      plan.push({ via: 'direct', q: -1, name: 'PNG（无损，直传）' });
+    }
+    if (!pngOnly){
+      plan.push({ via: 'direct', q: 0.85, name: 'JPEG q0.85' });
+      plan.push({ via: 'direct', q: 0.70, name: 'JPEG q0.70' });
+    }
+
+    if (!plan.length){
+      done(false, '透明底只能存 PNG，但这张图有 ' + kbOf(png) + ' KB，'
+        + '超过了直传上限（' + Math.round(MAX_B64 / 1024) + ' KB），当前容器又不支持临时文件。'
+        + '\n\n图片：' + sizeDesc()
+        + '\n可以先切回「仿游戏」保存，或者换一张小一点的图。');
+      return;
+    }
 
     var idx = 0;
     var trail = [];
 
     function giveUp(reason){
       done(false, '保存失败：' + reason + '\n\n图片：' + sizeDesc()
+        + (pngOnly ? '\n透明底只走 PNG，没有降级到 JPEG（降了就丢透明）' : '')
         + '\n尝试记录：\n' + trail.join('\n'));
     }
 
@@ -2636,6 +2767,44 @@
     var seen = false;
     try { seen = window.localStorage.getItem(NOTICE_KEY) === '1'; } catch (e){}
     if (!seen) el.hidden = false;
+  })();
+
+  /* 使用须知：标题旁的小按钮，任何时候都能把弹窗调出来。
+     自动弹的那次由上面的 noticeGate 负责，两边互不影响 */
+  (function noticeEntry(){
+    var noticeEl = document.getElementById('notice');
+    var btnN = document.getElementById('btnNotice');
+
+    if (btnN && noticeEl){
+      btnN.addEventListener('click', function(){ noticeEl.hidden = false; });
+    }
+  })();
+
+  /* ================= 预览图全屏 =================
+     点一下画布，成图铺满屏幕；再点一下任意位置关掉。
+     导 dataURL 而不是搬画布节点：搬走会丢尺寸基准，回到原位还得重算一遍比例 */
+  (function fullview(){
+    var canvasEl = document.getElementById('cv');
+    var box = document.getElementById('fullview');
+    var img = document.getElementById('fullimg');
+    if (!canvasEl || !box || !img) return;
+
+    canvasEl.addEventListener('click', function(){
+      var url;
+      try {
+        url = canvasEl.toDataURL('image/png');
+      } catch (e){
+        toast('预览图导不出来，先保存试试？');
+        return;
+      }
+      img.src = url;
+      box.hidden = false;
+    });
+
+    box.addEventListener('click', function(){
+      box.hidden = true;
+      img.removeAttribute('src');   // 大图别留在内存里
+    });
   })();
 
   /* ================= 发布为小红书笔记 =================
