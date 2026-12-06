@@ -83,6 +83,7 @@
   }
   .drop:hover{border-color:#4a5568;background:#1f242c}
   .drop.has{border-style:solid;border-color:#3a4351}
+  .drop + .seg{margin-top:9px}
 
   .ph{display:flex;flex-direction:column;align-items:center;justify-content:center;height:112px}
   .ph .ico{width:22px;height:22px;border:1.8px solid #5f6b7d;border-radius:5px;position:relative;overflow:hidden}
@@ -489,6 +490,10 @@
         <div class="h">上传后可拖拽四边裁切</div>
       </div>
     </div>
+    <div class="seg" id="segWm">
+      <button data-w="off" class="on">防盗水印关</button>
+      <button data-w="on">防盗水印开</button>
+    </div>
   </div>
 
   <div class="field">
@@ -631,6 +636,7 @@
           <ul>
             <li>在上传透明底插图时会保留透明效果，选择「简略小卡」→「透明底」，可以产出类似合影透卡的素材。</li>
             <li>点击预览图后可以全屏预览，再次点击后返回。</li>
+            <li>新增快速水印添加功能。</li>
           </ul>
         </div>
         <div class="logItem">
