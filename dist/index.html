@@ -303,29 +303,30 @@
   .errTitle{font-size:16px;font-weight:600;text-align:center;color:#f0f3f8}
   .errSub{font-size:12.5px;color:var(--muted);text-align:center;margin-top:7px}
   /* 使用须知正文：普通字号，不走报错那套等宽排版 */
-  .noticeBody{margin-top:14px;font-size:12.5px;line-height:1.78;color:#c3ccd9}
-  .noticeBody p + p{margin-top:10px}
+  .noticeBody{margin-top:10px;font-size:12.5px;line-height:1.62;color:#c3ccd9}
+  .noticeBody p + p{margin-top:7px}
   /* 协议与仓库：比正文再淡一档，单独一块 */
   .noticeMeta{
-    margin-top:14px;padding-top:12px;border-top:1px solid #242b34;
-    font-size:11.5px;line-height:1.7;color:#7d8798;
+    margin-top:10px;padding-top:10px;border-top:1px solid #242b34;
+    font-size:11.5px;line-height:1.55;color:#7d8798;
     text-align:center;word-break:normal;overflow-wrap:break-word;
   }
   /* 使用须知：正文 + 协议 + 更新日志整体滚动，按钮固定在底部 */
-  .noticeCard{max-height:calc(100vh - 56px);display:flex;flex-direction:column}
+  .noticeCard{max-height:calc(100vh - 120px);display:flex;flex-direction:column}
+  @media (min-height:760px){.noticeCard{max-height:560px}}
   .noticeScroll{
-    flex:1;min-height:0;overflow-y:auto;margin-top:14px;
+    flex:1;min-height:0;overflow-y:auto;margin-top:10px;
     padding-right:4px;-webkit-overflow-scrolling:touch;
   }
   .noticeScroll::-webkit-scrollbar{width:6px}
   .noticeScroll::-webkit-scrollbar-thumb{background:#2a3038;border-radius:3px}
   .noticeScroll::-webkit-scrollbar-track{background:transparent}
   .noticeScroll .noticeBody{margin-top:0}
-  .noticeLog{margin-top:16px;padding-top:14px;border-top:1px solid #242b34}
-  .noticeLog h4{font-size:12.5px;font-weight:600;color:#dfe5ee;margin-bottom:10px}
-  .logItem{font-size:12px;line-height:1.78;color:#8f99a9}
-  .logItem + .logItem{margin-top:13px}
-  .logItem b{display:block;color:#c3ccd9;font-weight:600;margin-bottom:4px}
+  .noticeLog{margin-top:12px;padding-top:11px;border-top:1px solid #242b34}
+  .noticeLog h4{font-size:12.5px;font-weight:600;color:#dfe5ee;margin-bottom:7px}
+  .logItem{font-size:12px;line-height:1.55;color:#8f99a9}
+  .logItem + .logItem{margin-top:9px}
+  .logItem b{display:block;color:#c3ccd9;font-weight:600;margin-bottom:2px}
   .logItem ul{list-style:none}
   .logItem li{position:relative;padding-left:11px}
   .logItem li:before{content:'·';position:absolute;left:2px;color:#8f99a9}
@@ -631,6 +632,13 @@
       </div>
       <div class="noticeLog">
         <h4>更新日志</h4>
+        <div class="logItem">
+          <b>2026-12-12</b>
+          <ul>
+            <li>新增“蜜莓”发帖人方案。</li>
+            <li>对水印版式进行优化。</li>
+          </ul>
+        </div>
         <div class="logItem">
           <b>2026-12-7</b>
           <ul>
