@@ -148,12 +148,6 @@
     width:0;height:0;margin-left:8px;
     border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #6c7787;
   }
-  /* 原生下拉铺满整块，只负责弹出选择器 */
-  .picker-sel{
-    position:absolute;top:0;right:0;bottom:0;left:0;
-    width:100%;height:100%;opacity:0;cursor:pointer;border:0;
-    -webkit-appearance:none;appearance:none;
-  }
   #posterCustom > * + *{margin-top:10px}
   /* 昵称样式两种模式共用，跟在上面的块后面 */
   #segNickColor{margin-top:10px}
@@ -371,6 +365,7 @@
     max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
   .chitem:active .sw{opacity:.65}
+  .chitem.on .sw{box-shadow:0 0 0 2px #14171c,0 0 0 4px var(--accent)}
   .chargrid .empty{grid-column:1/-1;text-align:center;color:#5f6b7d;font-size:12px;padding:30px 0}
   .errMsg{
     margin-top:16px;
@@ -505,11 +500,10 @@
     </div>
 
     <div id="posterOfficial" hidden>
-      <div class="picker">
+      <div class="picker" id="officialPick" role="button" tabindex="0" aria-label="选择官方发帖人">
         <img class="picker-av" id="officialAv" alt="">
         <span class="picker-name" id="officialName"></span>
         <span class="picker-caret"></span>
-        <select id="officialSelect" class="picker-sel" aria-label="选择官方发帖人"></select>
       </div>
     </div>
 
@@ -633,6 +627,13 @@
       <div class="noticeLog">
         <h4>更新日志</h4>
         <div class="logItem">
+          <b>2026-12-14</b>
+          <ul>
+            <li>新增“缪尔赛思”“桃金娘”“DoctorMail”发帖人方案。</li>
+            <li>新增尖括号及内部文字的蓝色渲染效果。</li>
+          </ul>
+        </div>
+        <div class="logItem">
           <b>2026-12-12</b>
           <ul>
             <li>新增“蜜莓”发帖人方案。</li>
@@ -731,6 +732,21 @@
       <button class="charclose" id="charClose" aria-label="关闭">×</button>
     </div>
     <div class="chargrid" id="charGrid"></div>
+  </div>
+</div>
+
+<div class="errbox" id="officialPicker" hidden>
+  <div class="charcard">
+    <div class="charhead">
+      <span class="charsearch">
+        <svg class="sicon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 20 20"></path>
+        </svg>
+        <input type="text" id="officialSearch" placeholder="搜索官方发帖人">
+      </span>
+      <button class="charclose" id="officialClose" aria-label="关闭">×</button>
+    </div>
+    <div class="chargrid" id="officialGrid"></div>
   </div>
 </div>
 
