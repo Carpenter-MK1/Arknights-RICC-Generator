@@ -10,9 +10,13 @@ avatars.webp                    干员头像拼图，471 张 144×144，22×22 �
 avatars-sprite.js               同一张拼图的 data URI 版，仅在 file:// 双击打开时加载
 font-500.woff2                  思源黑体子集，正文字重
 font-700.woff2                  思源黑体子集，昵称与点赞字重
-dist/                           小红书小工具版本（拆分后的构建产物）
-  index.html
-  app.js
+dist/                           小红书小工具版本（构建产物）
+  index.html                    所见即所得编辑器页面
+  editor.css                    编辑器布局与控件样式
+  app.js                        画布渲染、头像与导出
+  editor.js                     预览区点击编辑、光标与插入工具
+  emoji-sprite.js               25 枚预设表情图集（内嵌 data URI）
+  emoji-text.js                 文案表情标记的排版与绘制
   avatars.webp                  同一张拼图，随包分发
   font-500.woff2
   font-700.woff2
@@ -21,7 +25,7 @@ README.md
 .gitignore
 ```
 
-`dist/` 是源码，根目录的 `index.html` 由它生成：把 `dist/app.js` 内联进 `dist/index.html` 即可。修改功能请改 `dist/`，再重新生成根目录版本，两份不要各改一半。
+`dist/` 是源码，根目录的 `index.html` 由它生成：把 `dist/editor.css` 与页面引用的脚本按原顺序内联进 `dist/index.html` 即可。修改功能请改 `dist/`，再重新生成根目录版本，两份不要各改一半。
 
 ## 两个版本的区别
 
@@ -38,7 +42,7 @@ README.md
 
 ## 小工具构建与上传
 
-`dist/` 下的两个文件打包成 zip 上传到小红书创服平台。打包要求顶层直接是 `index.html` 和 `app.js`，不能多一层目录。
+`dist/` 下的文件打包成 zip 上传到小红书创服平台。打包要求顶层直接是 `index.html` 与其余资源文件，不能多一层目录。
 
 ```bash
 python -c "
@@ -53,7 +57,7 @@ with zipfile.ZipFile('luodao-moments.zip', 'w', zipfile.ZIP_DEFLATED) as z:
 
 ## 实现要点
 
-画布宽度等于裁切后配图的像素宽度，上下白条与字号按 `宽度 / 1080` 等比缩放，高度由内容计算。所有图标为手绘路径，不依赖字体或 emoji。
+画布宽度等于裁切后配图的像素宽度，上下白条与字号按 `宽度 / 1080` 等比缩放，高度由内容计算。界面图标为内联 SVG 路径；预设表情由随包的 5×5 无损 WebP 图集提供，不依赖在线资源或系统 emoji 字体。
 
 ### 干员头像库
 

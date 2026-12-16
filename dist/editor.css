@@ -1,0 +1,124 @@
+/* 控件和选区都在画布外。画布保持导出时的原始分辨率。 */
+[hidden]{display:none!important}
+body{height:100%;overflow:hidden;flex-direction:column;background:#101419;color:#ebeff2;--accent:#52decd}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#top,#dock{background:#14191f;position:relative;flex:none;z-index:2}
+#top{display:flex;align-items:center;padding:calc(13px + var(--safe-top)) 3.4% 13px;border-bottom:1px solid #29313a}
+#top .brand{margin:0}#top .brand-mark{width:44px;height:44px;flex:0 0 44px;display:block}#top .brand-mark path{fill:#fff}#top .credit{color:#99a9b8;font-size:11px;letter-spacing:.3px}
+#top .brand-help{width:21px;height:21px;color:#a6b3c1}#top h1{font-size:16px;letter-spacing:.6px}
+#modes{display:flex;justify-content:center;width:100%;margin:0 auto 10px}
+/* 与「背景」同款的药丸双选切换：外层 #0b1016 凹槽，选中项 #273f44/#84f2e4 */
+#dock #segMode{display:flex;align-items:center;justify-content:center;width:auto;max-width:100%;margin:0;padding:3px;background:#0b1016;border:1px solid #303b46;border-radius:8px}
+#dock #segMode button{flex:0 0 auto;height:30px;margin:0;padding:0 11px;border:0;border-radius:5px;background:transparent;color:#aebccc;font-size:13px;line-height:1;white-space:nowrap;transition:background .15s,color .15s,transform .15s}
+#dock #segMode button+button{margin-left:0}
+#dock #segMode button.on{background:#273f44;color:#84f2e4}
+#dock #segMode button:active{transform:scale(.97)}
+@media(hover:hover){#dock #segMode button:hover{color:#fff}}
+.writing #modes{display:none}
+#work{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#39434c transparent;-webkit-overflow-scrolling:touch;background-color:#101419;background-image:radial-gradient(ellipse at center,rgba(53,74,83,.32),transparent 75%),radial-gradient(#ffffff13 .85px,transparent 1px);background-size:100% 100%,20px 20px}
+#board{position:absolute;box-shadow:0 16px 54px #0007;isolation:isolate}
+#board.clear{background:repeating-conic-gradient(#31383e 0% 25%,#252d34 0% 50%) 0 0/22px 22px}
+#board #cv{width:100%;height:100%!important;max-width:none!important;max-height:none!important;box-shadow:none;pointer-events:none}
+.hit{display:flex;align-items:center;justify-content:center;position:absolute;background:transparent;border:0;border-radius:5px;transition:box-shadow .14s,background .14s;outline-offset:0;-webkit-tap-highlight-color:transparent}
+.textHit{cursor:text}#avatarHit{border-radius:50%}#photoHit{border-radius:3px}
+@media(hover:hover){.hit:hover{box-shadow:0 0 0 2px #44d9cb,inset 0 0 0 1px #0a5c58;background:rgba(42,218,198,.07)}#actions button:not(#btnPng):hover{background:#2b3741;color:white}}
+#addPhoto{display:flex;align-items:center;justify-content:center;padding:12px 19px;font-weight:600;font-size:15px;white-space:nowrap;border-radius:8px;background:#0e1f29ed;color:#f6fffe;border:1px solid #d9fffc65;box-shadow:0 4px 18px #09182338}
+#addPhoto svg,#guide svg,#dock svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;margin-right:8px;flex:none}
+#addPhoto svg{color:var(--accent);width:21px;height:21px}
+#guide{font-size:13px;color:#acbac7;display:flex;align-items:center;justify-content:center;padding:6px 8px 18px;flex:none;text-align:center}#guide svg{width:15px;height:15px;color:var(--accent)}
+#dock{border-top:1px solid #2d343c;padding:14px 16px 14px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+#actions,#typing{display:flex;align-items:center;justify-content:center;max-width:540px;margin:auto}
+#dock button{font-size:14px;display:flex;align-items:center;justify-content:center;height:44px;flex:1;border:1px solid #36404a;background:#20272f;border-radius:9px;color:#e9f0f5;transition:background .15s,transform .15s;white-space:nowrap}
+#dock button+button{margin-left:12px}#dock #btnPng,#dock #finish{background:var(--accent);color:#082c2b;font-weight:650;border:0;flex:1.15}#dock #btnPng:hover,#dock #finish:hover{background:#7ee8db}#dock button:active{transform:scale(.97)}
+#typing{font-size:14px}#editing{flex:none;white-space:nowrap}
+#limit{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#acbbc8;margin:0 0 0 12px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#captionTools[hidden]+#limit{margin-left:auto}
+#dock #limit+#finish{margin-left:10px}#dock #finish{flex:0 0 86px}
+/* 文案编辑工具：高亮 </>、话题 #、预设表情 :；仅编辑文案时出现。 */
+#captionTools{display:flex;align-items:center;gap:7px;flex:none;margin-left:auto}
+#dock #captionTools button{flex:0 0 auto;height:34px;padding:0 10px;border-radius:8px;background:#203138;border:1px solid #34545a;color:#9be9dc;font-size:13px;gap:4px;transition:background .15s,border-color .15s,transform .15s}
+#dock #captionTools button+button{margin-left:0}
+#captionTools .toolIco{width:16px;height:16px;flex:none;display:block;margin:0;color:inherit}
+@media(hover:hover){#dock #captionTools button:hover{background:#2a4047;border-color:#4d8086;color:#dffff9}}
+#dock #captionTools #emojiToggle[aria-expanded=true]{background:#2d4d54;border-color:#4d8086;color:#e2fffb}
+#emojiPicker{display:grid;grid-template-columns:repeat(5,42px);gap:6px;padding:10px;width:256px;max-width:100%;margin:10px auto 0;background:#182027;border:1px solid #33414b;border-radius:12px;animation:reveal .14s ease-out}
+#emojiPicker .emojiItem{display:block;flex:none;width:42px;height:42px;padding:4px;margin:0;border:1px solid #2b3942;border-radius:8px;background-color:#0f151a;background-repeat:no-repeat;transition:background-color .12s,border-color .12s,transform .12s}
+@media(hover:hover){#emojiPicker .emojiItem:hover{background-color:#263d44;border-color:#58cfc0}}
+#emojiPicker .emojiItem:active{transform:scale(.93)}
+@media(max-height:680px){#emojiPicker{grid-template-columns:repeat(5,34px);gap:4px;padding:8px;width:212px;margin-top:8px}#emojiPicker .emojiItem{width:34px;height:34px;padding:3px}}
+#inlineBox{position:absolute;z-index:4;box-shadow:0 0 0 2px #24bbaa,0 0 0 3px #081f2433;border-radius:4px;cursor:text}
+#inlineBox .writer{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;border:none;border-radius:4px;box-shadow:none;padding:0;-webkit-appearance:none;resize:none;overflow:hidden;color:transparent;caret-color:transparent;background:transparent;outline:none;cursor:text;white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text}
+#inlineBox .writer::selection{color:transparent;background:transparent}#inlineBox .writer::placeholder{color:transparent}
+#caret,#ranges i{position:absolute;pointer-events:none}#ranges i{background:#1498cf40}#caret{width:2px;background:#008779;box-shadow:0 0 1px white;animation:blink 1.05s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+#inlineBox.extended{box-shadow:none;pointer-events:none}#inlineBox.extended #caret,#inlineBox.extended #ranges{display:none}
+#inlineBox.extended .writer{top:100%;margin-top:6px;color:#16232a;caret-color:#078374;background:#fff;border:2px solid #24bbaa;overflow:auto;padding:5px 8px;pointer-events:auto;font:500 16px/1.5 'RD Sans',sans-serif!important;box-shadow:0 5px 20px #0004}#inlineBox.extended.up .writer{top:auto;bottom:100%;margin-bottom:6px}#inlineBox.extended .writer::selection{color:inherit;background:#a9e8eb}
+#avPicker .errcard,#picture .errcard{max-height:90vh;overflow:auto;animation:reveal .16s ease-out}
+@keyframes reveal{from{opacity:.3;transform:translateY(8px)}}
+#photoControls{margin-top:15px;font-size:13px;color:#bac8d2}#segPoster button{font-size:14px;padding:9px 0}#segPoster .on{color:var(--accent);background:#273e42}
+#avPicker #segPoster{margin:16px 0}#avPicker .avopts{display:flex}#avPicker .picker{width:100%;background:#20282f;color:#eef4f9;cursor:pointer}#avPicker .picker-name{font-size:14px}
+#avPicker .drop,#picture .drop{margin:12px 0;cursor:default}#avPicker .drop:not(.has){display:none}.r-row .r{font-size:13px;cursor:pointer;padding:6px 4px}.chitem{min-width:0}
+#picture,#avPicker{z-index:45}
+@media(max-width:780px){#top{flex-wrap:wrap;padding:calc(10px + var(--safe-top)) 15px 9px}#top .brand-mark{width:38px;height:38px;flex-basis:38px}#top h1{font-size:14px}#top .credit{font-size:10px}#modes{margin:0 auto 8px}#dock #segMode button{padding:0 8px}#dock{padding:10px 10px 12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}#dock button{font-size:13px}#dock button+button{margin-left:6px}#dock svg{width:16px;margin-right:5px}#guide{font-size:12px;padding-bottom:13px}.writing #top,.writing #guide{display:none}#addPhoto{font-size:13px;padding:9px 13px}.land #addPhoto{font-size:12px;padding:6px 9px}.land #addPhoto svg{width:15px;margin-right:4px}}
+@media(max-height:520px){#guide,.writing #top{display:none}#dock{padding-top:6px;padding-bottom:6px}#top .credit{display:none}#top{padding-top:calc(6px + var(--safe-top));padding-bottom:6px}#modes{margin-bottom:6px}#dock #segMode button{height:28px;padding:0 8px}}
+/* 外观和导出共用底栏，编辑文字时整个工具组让位给输入状态。 */
+#tools,#preferences,#preferences .setting,#preferences .choices{display:flex;align-items:center;justify-content:center}
+#tools{animation:reveal .16s ease-out}
+#tools #actions{flex:0 0 302px;margin:0 0 0 26px;padding-left:26px;border-left:1px solid #35404b}
+#preferences{color:#c6d0db;font-size:13px;white-space:nowrap}
+#preferences .setting+.setting{margin-left:24px}
+#preferences .setting>span{margin-right:9px}
+#preferences.detail .nickStyle{display:none}
+#preferences button{background:none;border:0;color:inherit;flex:none;height:40px;margin:0;font-size:inherit}
+#preferences #segBg{background:#0b1016;border-radius:8px;padding:3px;border:1px solid #303b46}
+#preferences #segBg button{height:30px;padding:0 11px;border-radius:5px;color:#aebccc}
+#preferences #segBg .on{background:#273f44;color:#84f2e4}
+#preferences .nickControls{display:flex;align-items:center}
+#preferences #segNickColor{margin:0;padding:0;border:0;background:transparent}
+#preferences #segNickColor>*+*{margin-left:0}
+#preferences #segNickColor button{width:24px;height:34px}
+#segNickColor button:before{content:'';width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #73818f;transition:box-shadow .15s}
+#segNickColor [data-c=black]:before{background:#121416}
+#segNickColor button.on:before{box-shadow:0 0 0 2px #14191f,0 0 0 4px var(--accent)}
+#preferences #segNickShadow{margin-left:8px;padding:0 0 0 11px;border-left:1px solid #35404b;border-radius:0;gap:8px}
+#preferences #segNickShadow span{margin:0}
+.switch i{position:relative;width:34px;height:20px;border-radius:12px;background:#52606e;transition:background .16s}
+.switch i:before{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .16s,background .16s}
+.switch[aria-pressed=true] i{background:var(--accent)}
+.switch[aria-pressed=true] i:before{transform:translateX(14px);background:#0b3433}
+@media(hover:hover){#preferences button:hover,#preferences #segBg button:hover{color:#fff}#preferences .switch:hover i{box-shadow:0 0 0 2px #96eadd44}}
+@media(max-width:950px){
+  #tools{flex-direction:column}
+  #tools #actions{flex:none;width:100%;margin:8px 0 0;padding:0;border:0}
+  #preferences{justify-content:center;gap:24px;width:100%;max-width:540px}
+  #preferences .setting+.setting{margin-left:0}
+  #preferences #segBg button{padding:0 8px}
+}
+@media(max-width:560px){
+  #dock{padding-top:6px}
+  #typing{font-size:13px}
+  #captionTools{gap:5px}
+  #dock #captionTools button{height:34px;padding:0 7px;font-size:12px;gap:3px}
+  #captionTools .toolIco{width:14px;height:14px}
+  #limit{margin-left:8px}
+  #dock #finish{flex-basis:70px}
+  #preferences{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;row-gap:3px;max-width:420px}
+  #preferences>.setting{justify-content:flex-start;min-width:0}
+  #preferences>.setting>span{flex:none;margin-right:7px}
+  #preferences>.setting:first-child{grid-column:1;grid-row:1}
+  #preferences>#segWm{grid-column:2;grid-row:1;justify-self:end}
+  #preferences>.nickStyle{grid-column:1 / span 2;grid-row:2}
+  #preferences #segBg button{padding:0 6px;height:28px}
+  #dock #segMode button{padding:0 6px;height:28px}
+  #preferences #segNickColor button{width:24px}
+  #preferences #segNickShadow{margin-left:5px;padding-left:8px;gap:6px}
+  #tools #actions{margin-top:5px;max-width:420px}
+}
+@media(max-width:350px){
+  #typing{flex-wrap:wrap;row-gap:7px}
+  #limit{margin-left:auto}
+  #captionTools{order:5;flex:0 0 100%;margin:0;justify-content:center}
+}
+@media(max-width:355px){#preferences{font-size:12px}#preferences #segBg button{padding:0 4px}#dock #segMode button{padding:0 4px}}
+@media(prefers-reduced-motion:reduce){.hit,#tools,#dock button,#avPicker .errcard,#picture .errcard,#caret,.switch i,.switch i:before,#segNickColor button:before,#emojiPicker,.emojiItem,#captionTools button{animation:none;transition:none}}

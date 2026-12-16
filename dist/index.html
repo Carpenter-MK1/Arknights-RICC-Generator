@@ -470,10 +470,54 @@
     .mfoot .btns > * + *{margin-left:0}
   }
 </style>
+<link rel="stylesheet" href="./editor.css">
 </head>
 <body>
-
-<aside class="panel">
+<header id="top"><div id="logo"></div></header>
+<main id="work">
+  <div id="board">
+    <canvas id="cv" aria-label="朋友圈卡片"></canvas>
+    <button class="hit" id="photoHit" aria-label="编辑配图"><span id="addPhoto"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>添加配图</span></button>
+    <button class="hit" id="avatarHit" aria-label="更换发帖人头像"></button>
+    <button class="hit textHit" id="nicknameHit" aria-label="编辑昵称"></button>
+    <button class="hit textHit" id="captionHit" aria-label="编辑文案"></button>
+    <button class="hit textHit" id="identityHit" aria-label="编辑点赞人"></button>
+    <div id="inlineBox" hidden><div id="ranges"></div><i id="caret"></i></div>
+  </div>
+</main>
+<div id="guide"><svg viewBox="0 0 24 24"><path d="M8 11V5a1.6 1.6 0 0 1 3.2 0v5-2a1.6 1.6 0 0 1 3.2 0v2a1.6 1.6 0 0 1 3.2 0v2a1.6 1.6 0 0 1 3.2 0v4.2a6.8 6.8 0 0 1-6.8 6.8h-1.2a6.8 6.8 0 0 1-5.2-2.4l-4-4.8a1.7 1.7 0 0 1 2.5-2.3L8 16z"/></svg><span>点击预览区的头像、昵称、文案或点赞即可编辑</span></div>
+<footer id="dock">
+  <div id="modes"></div>
+  <div id="tools">
+    <div id="preferences" role="group" aria-label="卡片外观">
+      <div class="setting" role="group" aria-label="输出背景"><span>背景</span>
+        <div id="segBg" class="choices">
+          <button data-bg="gray" class="on" aria-pressed="true">仿游戏</button>
+          <button data-bg="none" aria-pressed="false">透明底</button>
+        </div>
+      </div>
+      <button id="segWm" class="setting switch" aria-pressed="false"><span>防盗水印</span><i aria-hidden="true"></i></button>
+      <div class="setting nickStyle" role="group" aria-label="昵称样式">
+        <span>昵称</span>
+        <div class="nickControls">
+          <div id="segNickColor" class="choices" role="group" aria-label="昵称颜色">
+            <button data-c="white" class="on" aria-pressed="true" aria-label="白色昵称" title="白色昵称"></button>
+            <button data-c="black" aria-pressed="false" aria-label="黑色昵称" title="黑色昵称"></button>
+          </div>
+          <button id="segNickShadow" class="switch" aria-pressed="false"><span>勾线阴影</span><i aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+    <nav id="actions" aria-label="图片操作">
+    <button id="preview"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>全屏预览</button>
+    <button id="btnPng"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>保存图片</button>
+    </nav>
+  </div>
+  <div id="typing" hidden><strong id="editing"></strong><div id="captionTools" role="group" aria-label="文案插入工具"><button id="highlightToggle" type="button"><svg class="toolIco" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><path d="M16 13L4 25.4322L16 37" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 13L44 25.4322L32 37" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 4L21 44" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>高亮</button><button id="topicToggle" type="button"><svg class="toolIco" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><path d="M24 44C35.0457 44 44 35.0457 44 24C44 12.9543 35.0457 4 24 4C12.9543 4 4 12.9543 4 24C4 26.7117 4.53967 29.2974 5.51747 31.6554C6.02232 32.8729 6.64396 34.0297 7.36843 35.1119C7.61157 35.4751 7.15543 37.7711 6 42C10.2289 40.8446 12.5249 40.3884 12.8881 40.6316C13.9703 41.356 15.1271 41.9777 16.3446 42.4825C18.7026 43.4603 21.2883 44 24 44Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M16.6045 19.8201H33.3838" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M21.8467 15.7378L18.933 32.2622" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M28.8467 15.7378L25.933 32.2622" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.6045 28H31.3838" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>话题</button><button id="emojiToggle" type="button" aria-expanded="false" aria-controls="emojiPicker"><svg class="toolIco" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><path d="M24 44C35.0457 44 44 35.0457 44 24C44 12.9543 35.0457 4 24 4C12.9543 4 4 12.9543 4 24C4 35.0457 12.9543 44 24 44Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M31 18V19" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 18V19" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 31C31 31 29 35 24 35C19 35 17 31 17 31" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>表情</button></div><span id="limit"></span><button id="finish">完成</button></div>
+  <div id="emojiPicker" hidden role="group" aria-label="预设表情"></div>
+</footer>
+<div class="errbox" id="picture" hidden><section class="errcard"><h2 class="errTitle">配图</h2><div id="photoControls"></div><button class="btn btn-ghost" id="closePhoto">取消</button></section></div>
+<aside id="controls" hidden>
   <div class="brand"><svg class="brand-mark" viewBox="0 0 60.49 59.51" aria-hidden="true" focusable="false"><path fill="#fff" d="M44.87,8.44H15.62c-3.7,0-6.69,3-6.69,6.7v29.24c0,3.7,3,6.7,6.69,6.7h29.24c3.7,0,6.69-3,6.69-6.7V15.13c0-3.7-3-6.7-6.69-6.7ZM41.24,39.14h-9.91c-.2.15-.39.29-.6.45-3.39,2.52-6.92,4.98-10.52,7.33l-3.12-4.76c3.5-2.29,6.94-4.69,10.24-7.13,3.26-2.42,3.9-3.07,4.41-4.06.71-1.35,2.06-5.33-.1-7.45-.93-.91-2.41-1.41-3.93-1.34-1.46.07-2.75.64-3.53,1.56-.82.97-1.16,2.46-.91,3.98.31,1.87,1.45,3.52,3.13,4.53l-2.93,4.88c-3.11-1.87-5.23-4.96-5.82-8.48-.53-3.19.26-6.32,2.17-8.59,1.8-2.13,4.57-3.43,7.61-3.58,3.13-.16,6.11.93,8.19,2.96,4.18,4.1,3.01,10.13,1.47,13.51h4.14v6.18ZM42.77,18.22c-1.56,0-2.82-1.26-2.82-2.82s1.26-2.82,2.82-2.82,2.82,1.26,2.82,2.82-1.26,2.82-2.82,2.82Z"/></svg><div class="brand-txt"><div class="brand-row"><h1>罗德岛朋友圈生成器</h1><button class="brand-help" id="btnNotice" aria-label="使用须知" title="使用须知"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="2.9" r=".85" fill="currentColor"/><path d="M6 5.1v4.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button></div><span class="credit">Powered by MayoSoda</span></div></div>
 
   <div class="field">
@@ -485,10 +529,6 @@
         <div class="t">点击选择图片</div>
         <div class="h">上传后可拖拽四边裁切</div>
       </div>
-    </div>
-    <div class="seg" id="segWm">
-      <button data-w="off" class="on">防盗水印关</button>
-      <button data-w="on">防盗水印开</button>
     </div>
   </div>
 
@@ -518,15 +558,6 @@
       <input type="text" id="nickname" maxlength="20" placeholder="请输入昵称">
     </div>
 
-    <!-- 昵称样式两种模式共用 -->
-    <div class="seg" id="segNickColor">
-      <button data-c="white" class="on">白色字体</button>
-      <button data-c="black">黑色字体</button>
-    </div>
-    <div class="seg" id="segNickShadow">
-      <button data-s="off" class="on">勾线阴影关</button>
-      <button data-s="on">勾线阴影开</button>
-    </div>
   </div>
 
   <div class="field">
@@ -541,27 +572,14 @@
 
   <div class="field">
     <div class="label"><span>生成样式</span></div>
-    <div class="seg" id="segMode">
-      <button data-mode="card" class="on">简略小卡</button>
-      <button data-mode="full">展开详情</button>
+    <div id="segMode" class="choices" role="group" aria-label="生成样式">
+      <button type="button" data-mode="card" class="on" aria-pressed="true">简略小卡</button>
+      <button type="button" data-mode="full" aria-pressed="false">展开详情</button>
     </div>
   </div>
 
-  <div class="field" id="fieldBg">
-    <div class="label"><span>输出底</span></div>
-    <div class="seg" id="segBg">
-      <button data-bg="gray" class="on">仿游戏</button>
-      <button data-bg="none">透明底</button>
-    </div>
-  </div>
-
-  <div class="actions">
-    <button class="btn btn-primary" id="btnPng">下载图片 <span class="k">PNG</span></button>
-  </div>
 
 </aside>
-
-<main class="stage"><canvas id="cv"></canvas></main>
 
 <div class="modal" id="modal" hidden>
   <div class="mbox">
@@ -626,6 +644,13 @@
       </div>
       <div class="noticeLog">
         <h4>更新日志</h4>
+        <div class="logItem">
+          <b>2026-12-16</b>
+          <ul>
+            <li>编辑器UI进化为“所写即所得”类型，提供更加直观的使用体验。</li>
+            <li>新增官方Emoji，可以在编辑文案时点击“表情”按钮插入。</li>
+          </ul>
+        </div>
         <div class="logItem">
           <b>2026-12-14</b>
           <ul>
@@ -755,6 +780,9 @@
 <!-- 预览图全屏 -->
 <div class="fullview" id="fullview" hidden><img id="fullimg" alt=""></div>
 
+<script src="./emoji-sprite.js"></script>
+<script src="./emoji-text.js"></script>
+<script src="./editor.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

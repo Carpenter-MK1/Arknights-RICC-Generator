@@ -131,6 +131,11 @@
     }
     c.save();
     c.globalAlpha = o.alpha;
+    // 给白色防盗水印垫一层很淡的投影：浅色照片上更容易辨认，又不抢主体
+    c.shadowColor = 'rgba(0,0,0,.42)';
+    c.shadowBlur = Math.max(2, w * 0.003);
+    c.shadowOffsetX = 0;
+    c.shadowOffsetY = Math.max(1, w * 0.001);
     c.drawImage(wmTileCv, 0, 0);
     c.restore();
   }
@@ -171,7 +176,7 @@
     var im = new Image();
     im.onload = function(){
       defaultAvatar = im;
-      if (state.post) renderCard();
+      if (state.poster === 'custom' && !state.avatar) renderCard();
     };
     im.src = DEFAULT_AVATAR;
   }
@@ -191,17 +196,19 @@
     c.closePath();
   }
 
-  function wrapText(text, maxW, font){
+  function wrapText(text, maxW, font, emojiSize){
     ctx.font = font;
     var out = [];
     var paras = String(text || '').split('\n');
     for (var p = 0; p < paras.length; p++){
       var para = paras[p];
       if (!para){ out.push(''); continue; }
+      // 表情标记整体是一个排版单位，不会从中间折行
+      var atoms = EmojiText.atoms(para);
       var line = '';
-      for (var i = 0; i < para.length; i++){
-        var ch = para[i];
-        if (ctx.measureText(line + ch).width > maxW && line){
+      for (var i = 0; i < atoms.length; i++){
+        var ch = atoms[i].t;
+        if (line && EmojiText.width(ctx, line + ch, emojiSize) > maxW){
           out.push(line);
           line = ch;
         } else {
@@ -213,13 +220,17 @@
     return out;
   }
 
-  function clipLines(lines, max, font, maxW){
+  function clipLines(lines, max, font, maxW, emojiSize){
     if (lines.length <= max) return lines;
     var out = lines.slice(0, max);
     ctx.font = font;
     var last = out[max - 1];
-    while (last.length > 1 && ctx.measureText(last + '…').width > maxW){
-      last = last.slice(0, -1);
+    while (last.length > 1 && EmojiText.width(ctx, last + '…', emojiSize) > maxW){
+      // 从尾部逐个排版单位去掉，不把表情标记劈开
+      var atoms = EmojiText.atoms(last);
+      if (atoms.length <= 1) break;
+      atoms.pop();
+      last = atoms.map(function(a){ return a.t; }).join('');
     }
     out[max - 1] = last + '…';
     return out;
@@ -251,14 +262,20 @@
         continue;
       }
       if (ch === '<'){
-        // 尖括号连同里面的字一起染；找不到收尾的 > 就当普通字符，
+        // 尖括号连同里面的字一起染；空的 <> 也整段染蓝。找不到收尾的 > 就当普通字符，
         // 跨行的也不算（换行本身是排版边界）
         var k = s.indexOf('>', i + 1);
-        if (k > i + 1 && s.slice(i + 1, k).indexOf('\n') < 0){
+        if (k > i && s.slice(i + 1, k).indexOf('\n') < 0){
           units.push({ t: s.slice(i, k + 1), c: 2 });
           i = k + 1;
           continue;
         }
+      }
+      var em = EmojiText.tokenLen(s, i);
+      if (em){
+        units.push({ t: s.slice(i, i + em), c: 0 });
+        i += em;
+        continue;
       }
       units.push({ t: ch, c: 0 });
       i++;
@@ -268,14 +285,14 @@
 
   // 折行：普通文字仍按单字断（和 wrapText 一致），标签整体走。
   // 每行再拆成若干段同色文字，画的时候逐段换填充色
-  function wrapRich(text, maxW, font){
+  function wrapRich(text, maxW, font, emojiSize){
     ctx.font = font;
     var units = tagUnits(String(text || ''));
     var lines = [];
     var cur = { runs: [], text: '' };
 
     function fits(t){
-      return ctx.measureText(cur.text + t).width <= maxW;
+      return EmojiText.width(ctx, cur.text + t, emojiSize) <= maxW;
     }
 
     function flush(){
@@ -298,9 +315,10 @@
         // 整段染色内容：当前行放得下就接上，放不下就整段换行，绝不从中间断
         if (cur.text && !fits(u.t)) flush();
         if (fits(u.t)){ put(u.t, u.c); continue; }
-        // 一行都装不下的超长标签只能硬切，否则会顶出右边界
-        for (var k = 0; k < u.t.length; k++){
-          var ch = u.t.charAt(k);
+        // 一行都装不下的超长标签只能硬切，否则会顶出右边界（表情仍整枚保留）
+        var parts = EmojiText.atoms(u.t);
+        for (var k = 0; k < parts.length; k++){
+          var ch = parts[k].t;
           if (cur.text && !fits(ch)) flush();
           put(ch, u.c);
         }
@@ -314,43 +332,49 @@
     return lines;
   }
 
-  function clipRich(lines, max, font, maxW){
+  function clipRich(lines, max, font, maxW, emojiSize){
     if (lines.length <= max) return lines;
     var out = lines.slice(0, max);
     var src = out[max - 1];
     var runs = [];
     for (var i = 0; i < src.runs.length; i++) runs.push({ t: src.runs[i].t, c: src.runs[i].c });
-    var text = src.text;
 
-    // 从尾部逐字削，直到加上省略号还不超宽
-    while (text.length > 1 && ctx.measureText(text + '…').width > maxW){
+    function joined(){
+      return runs.map(function(r){ return r.t; }).join('');
+    }
+
+    // 从尾部逐个排版单位削，直到加上省略号还不超宽
+    while (joined().length > 1 && EmojiText.width(ctx, joined() + '…', emojiSize) > maxW){
       var r = runs[runs.length - 1];
-      r.t = r.t.slice(0, -1);
-      text = text.slice(0, -1);
+      if (!r) break;
+      var atoms = EmojiText.atoms(r.t);
+      if (!atoms.length) break;
+      atoms.pop();
+      r.t = atoms.map(function(a){ return a.t; }).join('');
       if (!r.t) runs.pop();
     }
     // 省略号跟着最后一段的颜色；整行被削空时按正文色补一段
     if (runs.length) runs[runs.length - 1].t += '…';
     else runs.push({ t: '…', c: 0 });
 
-    out[max - 1] = { runs: runs, text: text + '…' };
+    out[max - 1] = { runs: runs, text: joined() };
     return out;
   }
 
-  function drawRichLine(line, x, y){
+  function drawRichLine(line, x, y, capFs, emojiSize){
     var acc = '';
     for (var i = 0; i < line.runs.length; i++){
       var run = line.runs[i];
       // 位置按「前缀串」量，跟折行时的量法保持一致，不会逐段累积误差
       ctx.fillStyle = run.c === 2 ? ANGLE_COLOR : (run.c === 1 ? TAG_COLOR : '#151515');
-      ctx.fillText(run.t, x + (acc ? ctx.measureText(acc).width : 0), y);
+      EmojiText.draw(ctx, run.t, x + (acc ? EmojiText.width(ctx, acc, emojiSize) : 0), y, capFs, emojiSize, 'alphabetic');
       acc += run.t;
     }
   }
 
   // 末行垂直渐隐：文字画在离屏层上，用 destination-out 从上往下擦，
   // 上半截保留、下半截融进白底。只擦文字本身，不动底下的白底
-  function drawFadeLine(text, x, y, maxW, font, fs, k){
+  function drawFadeLine(text, x, y, maxW, font, fs, k, emojiSize){
     var lw = Math.max(1, Math.ceil(maxW));
     var lh = Math.max(1, Math.ceil(fs * 1.5));
     var layer = document.createElement('canvas');
@@ -360,7 +384,7 @@
     lc.font = font;
     lc.fillStyle = '#2b2b2b';
     lc.textBaseline = 'top';
-    lc.fillText(text, 0, 0);
+    EmojiText.draw(lc, text, 0, 0, fs, emojiSize, 'top');
 
     lc.globalCompositeOperation = 'destination-out';
     // 字形实测占 y=0.04fs ~ 0.98fs。按亮度的反推值定 stop：
@@ -499,26 +523,11 @@
     return false;
   }
 
-  function renderEmpty(){
-    cv.width = 860;
-    cv.height = 540;
-    cv.style.maxWidth = '620px';
-    cv.style.height = 'auto';
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#0f1318';
-    ctx.fillRect(0, 0, 860, 540);
-    ctx.fillStyle = '#4b5666';
-    ctx.font = '400 28px ' + FONT;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('先上传一张配图', 430, 270);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-  }
+  // 仅供未选图时定位各编辑区，永远不写入 state.post。
+  var placeholder = makePlaceholder();
 
   function renderCard(){
-    var post = state.post;
-    if (!post){ renderEmpty(); return; }
+    var post = state.post || placeholder;
     cv.style.maxWidth = '';
     cv.style.height = '';
     cv.style.maxHeight = '';
@@ -557,14 +566,15 @@
     var idFont = '700 ' + idFs + 'px ' + FONT;
 
     /* ---- 先量文案，才能定高度 ---- */
+    var capEmoji = EmojiText.sizeFor(capFs);
     var caption = String(state.caption).trim() || DEFAULT_CAPTION;
     var capLines = [];
     var capTruncated = false;
     if (caption){
-      var allLines = wrapText(caption, cardW - padX * 2, capFont);
+      var allLines = wrapText(caption, cardW - padX * 2, capFont, capEmoji);
       capTruncated = allLines.length > capMaxLines;
       capLines = capTruncated
-        ? clipLines(allLines, capMaxLines, capFont, cardW - padX * 2)
+        ? clipLines(allLines, capMaxLines, capFont, cardW - padX * 2, capEmoji)
         : allLines;
     }
 
@@ -649,14 +659,14 @@
     var avCy = picH + avInset + avD / 2;
 
     // 头像：直接圆裁贴图，不加白框。官方模式用选中的官方头像，自定义模式用上传的（没传就内置默认）
-    var off = state.poster === 'official' ? (OFFICIAL_POSTERS[state.officialIndex] || null) : null;
-    var avSrc = off ? officialImgs[off.name] : (state.avatar || defaultAvatar);
+    var officialPoster = state.poster === 'official' ? (OFFICIAL_POSTERS[state.officialIndex] || null) : null;
+    var avSrc = officialPoster ? officialImgs[officialPoster.name] : (state.avatar || defaultAvatar);
     ctx.save();
     ctx.beginPath();
     ctx.arc(avCx, avCy, avD / 2, 0, Math.PI * 2);
     ctx.clip();
     // 立绘是抠图，先铺一层底色再画人物
-    if (!off && state.avatarBg && state.avatar){
+    if (!officialPoster && state.avatarBg && state.avatar){
       ctx.fillStyle = state.avatarBg;
       ctx.fillRect(avCx - avD / 2, avCy - avD / 2, avD, avD);
     }
@@ -676,7 +686,7 @@
     ctx.restore();
 
     // 昵称（压在照片上）：颜色与阴影/描边可独立关掉
-    var nick = off ? off.name : (String(state.nickname || '').trim() || DEFAULT_NICK);
+    var nick = officialPoster ? officialPoster.name : (String(state.nickname || '').trim() || DEFAULT_NICK);
     if (nick){
       var isBlack = state.nickColor === 'black';
       var hasFx = state.nickShadow;
@@ -718,10 +728,10 @@
         var ly = capTop + i * capLineH;
         var isLast = (i === capLines.length - 1);
         if (isLast && capLines.length > 1){
-          drawFadeLine(capLines[i], padX, ly, cardW - padX * 2, capFont, capFs, k);
+          drawFadeLine(capLines[i], padX, ly, cardW - padX * 2, capFont, capFs, k, capEmoji);
         } else {
           ctx.fillStyle = '#2b2b2b';
-          ctx.fillText(capLines[i], padX, ly);
+          EmojiText.draw(ctx, capLines[i], padX, ly, capFs, capEmoji, 'top');
         }
       }
       ctx.textBaseline = 'alphabetic';
@@ -752,6 +762,13 @@
     ctx.stroke();
 
     ctx.restore();
+    locate({
+      photo: [off,off+picH,cardW,imgH],
+      avatar: [off+avInset,off+picH+avInset,avD,avD],
+      nickname: [off+nx,off+ny-nameFs*.62,cardW-nx-padX,nameFs*1.24,nameFs,nameFont,[nick]],
+      caption: [off+padX,off+capTop,cardW-padX*2,capBlockH,capFs,capFont,capLines,capLineH,capTruncated],
+      identity: [off+padX+idD+30*k,off+idCy-idFs*.62,cardW-2*padX-idD-30*k,idFs*1.24,idFs,idFont,[likeText],0,false,idD+30*k]
+    });
   }
 
   /* ================= 全屏版 =================
@@ -902,14 +919,16 @@
     var capRight = cx + cw - 98;
     var capW = capRight - capX;
     var capFont = '500 ' + capFs + 'px ' + FONT;
+    var capEmoji = EmojiText.sizeFor(capFs);
     var caption = String(state.caption || '').trim() || DEFAULT_CAPTION;
-    var lines = clipRich(wrapRich(caption, capW, capFont), 9, capFont, capW);
+    var uncut = wrapRich(caption, capW, capFont, capEmoji);
+    var lines = clipRich(uncut, 9, capFont, capW, capEmoji);
 
     ctx.font = capFont;
     var capTop = cy + 234;
     var i;
     for (i = 0; i < lines.length; i++){
-      drawRichLine(lines[i], capX, capTop + capFs + i * capLH);
+      drawRichLine(lines[i], capX, capTop + capFs + i * capLH, capFs, capEmoji);
     }
 
     // 点赞行：图标与文字各放大一号
@@ -947,6 +966,13 @@
     ctx.textBaseline = 'alphabetic';
 
     ctx.restore();
+    var size = liked ? fs : 40;
+    locate({
+      photo: [px,py,dw,dh], avatar: [avx,avy,avd,avd],
+      nickname: [tx+avd+5,avy+avd/2-25,capRight-tx-avd-5,50,40,'700 40px '+FONT,[nick]],
+      caption: [capX,capTop,capW,lines.length*capLH,capFs,capFont,lines.map(function(line){return line.text;}),capLH,uncut.length>9],
+      identity: [lx,iy-size*.62,avail,size*1.24,size,'700 '+size+'px '+FONT,[likeName],0,false,idD+24]
+    });
   }
 
   /* ================= 仿游戏底图 =================
@@ -983,7 +1009,7 @@
     im.onload = function(){
       bgImg = im;
       bgLoading = false;
-      if (state.post && state.bg === 'gray') renderCard();
+      if (state.bg === 'gray') renderCard();
     };
     im.onerror = function(){
       bgImg = null;
@@ -1445,15 +1471,7 @@
     cardAvatar.classList.add('has');
   }
 
-  cardPost.addEventListener('click', function(e){
-    if (e.target.classList.contains('r')) return;
-    filePost.click();
-  });
-
-  cardAvatar.addEventListener('click', function(e){
-    if (e.target.classList.contains('r')) return;
-    avPickerEl.hidden = false;
-  });
+  // 缩略图已放进各自的操作窗。文件框的 click 冒泡时不能再次弹窗。
 
   filePost.addEventListener('change', function(){
     var f = filePost.files && filePost.files[0];
@@ -1578,7 +1596,7 @@
         var im = new Image();
         im.onload = function(){
           officialImgs[p.name] = im;
-          if (state.post && state.poster === 'official') renderCard();
+          if (state.poster === 'official') renderCard();
         };
         im.src = p.src;
       })(OFFICIAL_POSTERS[i]);
@@ -1751,7 +1769,8 @@
     charSearch.value = '';
     charPicker.hidden = false;
     charGrid.scrollTop = 0;
-    if (charReady) return;
+    clearTimeout(charTimer);
+    if (charReady){ renderCharList(''); return; }
     charGrid.innerHTML = '<div class="empty">正在加载头像…</div>';
     ensureSprite(function(sp){
       if (!sp){
@@ -1869,6 +1888,7 @@
 
   document.getElementById('toneOk').addEventListener('click', function(){
     if (!pendingAvatar){ tonePickerEl.hidden = true; return; }
+    if (state.avatar !== pendingAvatar) previewTone(state.avatarBg);
     state.nickname = pendingName;
     var nk = document.getElementById('nickname');
     nk.value = pendingName;
@@ -1950,41 +1970,34 @@
     renderCard();
   });
 
-  document.getElementById('segNickShadow').addEventListener('click', function(e){
-    var btn = e.target.closest('button');
-    if (!btn) return;
-    var v = btn.getAttribute('data-s') === 'on';
-    if (v === state.nickShadow) return;
-    state.nickShadow = v;
-    Array.prototype.forEach.call(this.querySelectorAll('button'), function(b){
-      b.classList.toggle('on', b === btn);
-    });
+  document.getElementById('segNickShadow').addEventListener('click', function(){
+    state.nickShadow = !state.nickShadow;
     renderCard();
   });
 
-  document.getElementById('segWm').addEventListener('click', function(e){
-    var btn = e.target.closest('button');
-    if (!btn) return;
-    var v = btn.getAttribute('data-w') === 'on';
-    if (v === state.wm) return;
-    state.wm = v;
-    Array.prototype.forEach.call(this.querySelectorAll('button'), function(b){
-      b.classList.toggle('on', b === btn);
-    });
+  document.getElementById('segWm').addEventListener('click', function(){
+    state.wm = !state.wm;
     renderCard();
   });
 
-  document.getElementById('segMode').addEventListener('click', function(e){
+  var segModeEl = document.getElementById('segMode');
+  function syncModeUI(){
+    Array.prototype.forEach.call(segModeEl.querySelectorAll('button'), function(btn){
+      var on = btn.getAttribute('data-mode') === state.mode;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  }
+  segModeEl.addEventListener('click', function(e){
     var btn = e.target.closest('button');
     if (!btn) return;
     var v = btn.getAttribute('data-mode');
     if (!v || v === state.mode) return;
     state.mode = v;
-    Array.prototype.forEach.call(this.querySelectorAll('button'), function(b){
-      b.classList.toggle('on', b === btn);
-    });
+    syncModeUI();
     renderCard();
   });
+  syncModeUI();
 
   document.getElementById('segBg').addEventListener('click', function(e){
     var btn = e.target.closest('button');
@@ -2408,7 +2421,8 @@
     }
 
     /* ---- 打开 ---- */
-    canvasEl.addEventListener('click', function(){
+    document.getElementById('preview').addEventListener('click', function(){
+      if (!state.post){ toast('先上传一张配图'); return; }
       var url;
       try {
         url = canvasEl.toDataURL('image/png');
@@ -2859,8 +2873,9 @@
 
   /* ================= 启动 ================= */
 
+  var locate = createCardEditor(state, cv, renderCard);
   syncCounter();
-  renderEmpty();
+  renderCard();
   syncSafeTop();
   loadGameBg();
   loadFullBg();
@@ -2868,4 +2883,5 @@
   loadWatermark();
   loadOfficialAvatars();
   watchFonts();
+  EmojiText.onReady(function(){ renderCard(); });
 })();
