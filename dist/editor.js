@@ -51,7 +51,7 @@ function createCardEditor(state,cv,render){
   }
   syncAppearance();
   preferences.addEventListener('click',syncAppearance);
-  el('modes').addEventListener('click',syncAppearance);
+  el('modes').addEventListener('click',function(){syncAppearance();viewport();});
   on('closePhoto',function(){el('picture').hidden=true;});
   on('photoHit',function(){if(state.post)el('picture').hidden=false;else el('filePost').click();});
   on('avatarHit',function(){el('avPicker').hidden=false;});
@@ -276,7 +276,8 @@ function createCardEditor(state,cv,render){
     scale=Math.max(fit,Math.min(w-space,wide?360:355)/cv.width);
     var r=rects[field];
     if(field)scale=Math.max(scale,Math.min((w-38)/r[2],18/r[4]));
-    var bw=cv.width*scale,bh=cv.height*scale,ox=Math.max(0,(w-bw)/2),oy=Math.max(0,(h-bh)/2);
+    // 手机端贴顶显示，不把多余高度居中成卡片头上的空白；桌面端仍保持居中。
+    var bw=cv.width*scale,bh=cv.height*scale,ox=Math.max(0,(w-bw)/2),oy=w<650?0:Math.max(0,(h-bh)/2);
     place(board,ox,oy,bw,bh);
     board.classList.toggle('clear',state.bg==='none');board.classList.toggle('land',wide);
     el('addPhoto').hidden=!!state.post;
@@ -367,9 +368,27 @@ function createCardEditor(state,cv,render){
     }
   },true);
   function viewport(){
-    document.body.style.height=(vv?vv.height:window.innerHeight)+'px';
-    document.body.style.position='fixed';document.body.style.width='100%';
-    document.body.style.top=(vv?vv.offsetTop:0)+'px';layout();
+    var b=document.body,w=window.innerWidth||0,h=window.innerHeight||0;
+    // 手机竖屏进入「展开详情」时，把整个页面逆时针旋转 90° 当横屏用；容器没有方向锁定接口。
+    var rot=state.mode==='full'&&w<=560&&h>w;
+    b.classList.toggle('rot',rot);
+    b.style.position='fixed';
+    if(rot){
+      b.style.transformOrigin='0 0';
+      b.style.transform='rotate(-90deg)';
+      b.style.left='0px';
+      b.style.top=h+'px';
+      b.style.width=h+'px';
+      b.style.height=w+'px';
+    }else{
+      b.style.transform='';
+      b.style.transformOrigin='';
+      b.style.left='';
+      b.style.width='100%';
+      b.style.top=(vv?vv.offsetTop:0)+'px';
+      b.style.height=(vv?vv.height:h)+'px';
+    }
+    layout();
   }
   window.addEventListener('resize',viewport);
   if(vv){vv.addEventListener('resize',viewport);vv.addEventListener('scroll',viewport);}

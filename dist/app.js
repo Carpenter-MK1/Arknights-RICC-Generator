@@ -2793,10 +2793,13 @@
   }
 
   /* ================= 顶部安全区 =================
-     容器是沉浸式的（viewport-fit=cover），页面会铺到状态栏下面，
-     所以必须自己把内容让出来。取值规则按小工具文档：
-     内容顶部 = max(safeArea.top, 可见宿主按钮的 bottom)，再加 8px 呼吸位，
-     不额外叠加 statusBarHeight（文档明确说明无需叠加）。 */
+     容器是沉浸式的（viewport-fit=cover），页面会铺到状态栏下面。
+     - 新胶囊容器（menuButtons.capsule）：胶囊固定在右上角，左侧标题可以与它并排，
+       所以顶部只让出系统安全区 safeArea.top，不再把整块标题压到胶囊下方；
+       右侧按胶囊的 left 预留避让宽度，保证标题不会伸进胶囊区域。
+     - 没有有效胶囊矩形（旧容器的 back / me / share）时，仍按小工具文档
+       把内容整体放到可见按钮下方：max(safeArea.top, 按钮 bottom) + 8px。
+     两种算法都不叠加 statusBarHeight。 */
 
   function isVisibleRect(r){
     return !!r && typeof r.width === 'number' && typeof r.height === 'number' && r.width > 0 && r.height > 0;
@@ -2813,23 +2816,44 @@
     var hasMenu = !!mb && typeof mb === 'object';
     if (!hasSafe && !hasMenu) return;
 
-    var top = hasSafe ? safe.top : 0;
     mb = mb || {};
-    // 优先用胶囊矩形；没有胶囊时退回实际返回的 back / me / share
-    var rects = isVisibleRect(mb.capsule)
-      ? [mb.capsule]
-      : [mb.back, mb.me, mb.share];
+    var top = hasSafe ? safe.top : 0;
+    // 宿主顶栏/胶囊在纵向上占到的位置。竖屏用来下移标题；旋转成横屏后它变成右侧避让带。
+    var hostBottom = top;
+    var capsule = isVisibleRect(mb.capsule) ? mb.capsule : null;
+    var right = 0;
 
-    var i;
-    for (i = 0; i < rects.length; i++){
-      if (isVisibleRect(rects[i]) && typeof rects[i].bottom === 'number' && isFinite(rects[i].bottom)){
-        if (rects[i].bottom > top) top = rects[i].bottom;
+    if (capsule){
+      // 只让出系统状态栏；容器内坐标直接用窗口逻辑宽度计算胶囊占用的右侧列宽
+      if (!hasSafe && typeof capsule.top === 'number' && isFinite(capsule.top)) top = Math.max(0, capsule.top);
+      if (typeof capsule.bottom === 'number' && isFinite(capsule.bottom) && capsule.bottom > hostBottom){
+        hostBottom = capsule.bottom;
       }
+      var winW = typeof info.windowWidth === 'number' && info.windowWidth > 0
+        ? info.windowWidth
+        : (window.innerWidth || 0);
+      var cLeft = typeof capsule.left === 'number'
+        ? capsule.left
+        : (typeof capsule.right === 'number' && typeof capsule.width === 'number' ? capsule.right - capsule.width : NaN);
+      if (winW > 0 && isFinite(cLeft) && cLeft > 0 && cLeft < winW){
+        right = Math.ceil(winW - cLeft + 8);
+      }
+    } else {
+      var rects = [mb.back, mb.me, mb.share];
+      for (var i = 0; i < rects.length; i++){
+        if (isVisibleRect(rects[i]) && typeof rects[i].bottom === 'number' && isFinite(rects[i].bottom)){
+          if (rects[i].bottom > hostBottom) hostBottom = rects[i].bottom;
+          if (rects[i].bottom > top) top = rects[i].bottom;
+        }
+      }
+      if (top > 0) top += 8;
     }
 
     if (top < 0) top = 0;
-    // 有避让需求时留 8px 呼吸位；本来就是 0 就不要凭空加
-    document.documentElement.style.setProperty('--safe-top', (top > 0 ? Math.round(top + 8) : 0) + 'px');
+    // 有避让需求时留出对应间距；本来就是 0 就不要凭空加
+    document.documentElement.style.setProperty('--safe-top', (top > 0 ? Math.round(top) : 0) + 'px');
+    if (right > 0) document.documentElement.style.setProperty('--safe-right', right + 'px');
+    document.documentElement.style.setProperty('--rot-safe-right', (hostBottom > 0 ? Math.round(hostBottom) : 0) + 'px');
   }
 
   function syncSafeTop(){

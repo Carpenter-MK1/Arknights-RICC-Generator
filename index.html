@@ -477,7 +477,7 @@ body{height:100%;overflow:hidden;flex-direction:column;background:#101419;color:
 button{font:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #top,#dock{background:#14191f;position:relative;flex:none;z-index:2}
-#top{display:flex;align-items:center;padding:calc(13px + var(--safe-top)) 3.4% 13px;border-bottom:1px solid #29313a}
+#top{display:flex;align-items:center;padding:calc(13px + var(--safe-top)) var(--safe-right,3.4%) 13px 3.4%;border-bottom:1px solid #29313a}
 #top .brand{margin:0}#top .brand-mark{width:44px;height:44px;flex:0 0 44px;display:block}#top .brand-mark path{fill:#fff}#top .credit{color:#99a9b8;font-size:11px;letter-spacing:.3px}
 #top .brand-help{width:21px;height:21px;color:#a6b3c1}#top h1{font-size:16px;letter-spacing:.6px}
 #modes{display:flex;justify-content:center;width:100%;margin:0 auto 10px}
@@ -533,7 +533,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #avPicker #segPoster{margin:16px 0}#avPicker .avopts{display:flex}#avPicker .picker{width:100%;background:#20282f;color:#eef4f9;cursor:pointer}#avPicker .picker-name{font-size:14px}
 #avPicker .drop,#picture .drop{margin:12px 0;cursor:default}#avPicker .drop:not(.has){display:none}.r-row .r{font-size:13px;cursor:pointer;padding:6px 4px}.chitem{min-width:0}
 #picture,#avPicker{z-index:45}
-@media(max-width:780px){#top{flex-wrap:wrap;padding:calc(10px + var(--safe-top)) 15px 9px}#top .brand-mark{width:38px;height:38px;flex-basis:38px}#top h1{font-size:14px}#top .credit{font-size:10px}#modes{margin:0 auto 8px}#dock #segMode button{padding:0 8px}#dock{padding:10px 10px 12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}#dock button{font-size:13px}#dock button+button{margin-left:6px}#dock svg{width:16px;margin-right:5px}#guide{font-size:12px;padding-bottom:13px}.writing #top,.writing #guide{display:none}#addPhoto{font-size:13px;padding:9px 13px}.land #addPhoto{font-size:12px;padding:6px 9px}.land #addPhoto svg{width:15px;margin-right:4px}}
+@media(max-width:780px){#top{flex-wrap:wrap;padding:calc(10px + var(--safe-top)) var(--safe-right,15px) 9px 15px}#top .brand-mark{width:38px;height:38px;flex-basis:38px}#top h1{font-size:14px}#top .credit{font-size:10px}#modes{margin:0 auto 8px}#dock #segMode button{padding:0 8px}#dock{padding:10px 10px 12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}#dock button{font-size:13px}#dock button+button{margin-left:6px}#dock svg{width:16px;margin-right:5px}#guide{font-size:12px;padding-bottom:13px}.writing #top,.writing #guide{display:none}#addPhoto{font-size:13px;padding:9px 13px}.land #addPhoto{font-size:12px;padding:6px 9px}.land #addPhoto svg{width:15px;margin-right:4px}}
 @media(max-height:520px){#guide,.writing #top{display:none}#dock{padding-top:6px;padding-bottom:6px}#top .credit{display:none}#top{padding-top:calc(6px + var(--safe-top));padding-bottom:6px}#modes{margin-bottom:6px}#dock #segMode button{height:28px;padding:0 8px}}
 /* 外观和导出共用底栏，编辑文字时整个工具组让位给输入状态。 */
 #tools,#preferences,#preferences .setting,#preferences .choices{display:flex;align-items:center;justify-content:center}
@@ -569,32 +569,100 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   #preferences #segBg button{padding:0 8px}
 }
 @media(max-width:560px){
-  #dock{padding-top:6px}
+  /* 手机端控制栏：最上方为模式分段；下方外观卡片两行，每行统一为「标签 + 等宽分段选择 + 开关」；
+     底部操作按钮。所有可点区域高度 36–46px，便于单手拇指操作。 */
+  #dock{padding:8px 12px 12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  #modes{width:100%;max-width:420px;margin:0 auto 8px}
+  #dock #segMode{width:100%;height:44px;padding:3px;border-radius:10px}
+  #dock #segMode button{flex:1 1 0;height:36px;padding:0 10px;border-radius:7px}
   #typing{font-size:13px}
   #captionTools{gap:5px}
   #dock #captionTools button{height:34px;padding:0 7px;font-size:12px;gap:3px}
   #captionTools .toolIco{width:14px;height:14px}
   #limit{margin-left:8px}
   #dock #finish{flex-basis:70px}
-  #preferences{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;row-gap:3px;max-width:420px}
-  #preferences>.setting{justify-content:flex-start;min-width:0}
-  #preferences>.setting>span{flex:none;margin-right:7px}
+  #preferences{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:0;width:100%;max-width:420px;padding:0 12px;background:#171e26;border:1px solid #27323d;border-radius:12px}
+  #preferences>.setting{display:flex;align-items:center;justify-content:flex-start;width:100%;height:46px;margin:0;padding:0;min-width:0}
   #preferences>.setting:first-child{grid-column:1;grid-row:1}
-  #preferences>#segWm{grid-column:2;grid-row:1;justify-self:end}
-  #preferences>.nickStyle{grid-column:1 / span 2;grid-row:2}
-  #preferences #segBg button{padding:0 6px;height:28px}
-  #dock #segMode button{padding:0 6px;height:28px}
-  #preferences #segNickColor button{width:24px}
-  #preferences #segNickShadow{margin-left:5px;padding-left:8px;gap:6px}
-  #tools #actions{margin-top:5px;max-width:420px}
+  #preferences>#segWm{grid-column:2;grid-row:1}
+  #preferences>.nickStyle{grid-column:1 / span 2;grid-row:2;border-top:1px solid #232d38}
+  #preferences>.setting>span{flex:0 0 52px;margin:0 8px 0 0;color:#b8c5d1;font-size:13px}
+  #preferences #segBg,#preferences #segNickColor{display:flex;flex:1 1 auto;height:44px;min-width:0;margin:0;padding:3px;border:1px solid #303b46;border-radius:10px;background:#0b1016}
+  #preferences #segBg button,#preferences #segNickColor button{flex:1 1 0;width:auto;height:36px;margin:0;padding:0;border:0;border-radius:7px;background:transparent;color:#aebccc;font-size:13px}
+  #preferences #segBg button+button,#preferences #segNickColor button+button{margin-left:0}
+  #preferences #segBg .on,#preferences #segNickColor .on{background:#273f44;color:#84f2e4}
+  #preferences #segNickColor button:before{width:20px;height:20px;flex:none}
+  #segNickColor [data-c=black]:before{box-shadow:0 0 0 1px #8b98a6}
+  #segNickColor [data-c=white]:after{content:'白色';margin-left:5px;font-size:13px}
+  #segNickColor [data-c=black]:after{content:'黑色';margin-left:5px;font-size:13px}
+  #segNickColor button.on:before{box-shadow:0 0 0 2px #14191f,0 0 0 4px var(--accent)}
+  #preferences .nickControls{display:flex;align-items:center;flex:1;min-width:0}
+  #preferences #segNickShadow{flex:none;height:44px;margin:0 0 0 10px;padding:0;border:0;border-radius:0;gap:8px}
+  #preferences #segNickShadow span{color:#b8c5d1;font-size:13px}
+  #dock #tools #actions{flex:none;width:100%;max-width:420px;margin:8px auto 0}
+  #dock #actions #preview,#dock #actions #btnPng{flex:1 1 0;height:46px;border-radius:10px}
+  #dock #actions #btnPng{border:1px solid transparent}
+  #dock #actions button+button{margin-left:8px}
 }
 @media(max-width:350px){
+  #top h1{font-size:13px}
+  #top .brand-mark{width:34px;height:34px;flex-basis:34px}
+  #top .brand-txt{margin-left:8px}
   #typing{flex-wrap:wrap;row-gap:7px}
   #limit{margin-left:auto}
   #captionTools{order:5;flex:0 0 100%;margin:0;justify-content:center}
+  #preferences{column-gap:8px}
+  #preferences>.setting>span{flex-basis:48px;margin-right:6px;font-size:12px}
+  #preferences #segBg button,#preferences #segNickColor button,#dock #segMode button{font-size:12px}
+  #preferences #segNickColor button:before{width:18px;height:18px}
+  #segNickColor [data-c=white]:after,#segNickColor [data-c=black]:after{font-size:12px;margin-left:4px}
+  #preferences #segNickShadow{margin-left:8px;gap:6px}
+  #preferences #segNickShadow span{font-size:12px}
 }
-@media(max-width:355px){#preferences{font-size:12px}#preferences #segBg button{padding:0 4px}#dock #segMode button{padding:0 4px}}
 @media(prefers-reduced-motion:reduce){.hit,#tools,#dock button,#avPicker .errcard,#picture .errcard,#caret,.switch i,.switch i:before,#segNickColor button:before,#emojiPicker,.emojiItem,#captionTools button{animation:none;transition:none}}
+
+/* ===== 手机端展开详情横屏（竖屏容器内整体逆时针旋转 90°） =====
+   容器不提供方向锁定接口，所以在页面内把 body 旋成横屏；旋转后右边缘对应原竖屏顶部，
+   预留 --rot-safe-right 给状态栏与胶囊，左侧让出底部安全区。 */
+html{background:#101419}
+body.rot{padding-top:0;padding-bottom:0;padding-left:0;padding-left:env(safe-area-inset-bottom,0px);padding-right:calc(var(--rot-safe-right,var(--safe-top,0px)) + 8px)}
+body.rot #top,body.rot #guide{display:none}
+body.rot #dock{display:flex;flex-direction:row;align-items:center;justify-content:center;flex:none;padding:7px 10px;border-top:1px solid #2d343c}
+body.rot #modes{flex:none;width:auto;max-width:none;margin:0;gap:0}
+body.rot #dock #segMode{width:auto;height:40px;padding:3px;border-radius:9px}
+body.rot #dock #segMode button{flex:0 0 auto;height:32px;padding:0 11px;border-radius:6px;font-size:12px}
+body.rot #tools{display:flex;flex-direction:row;align-items:center;justify-content:center;flex:0 1 auto;min-width:0;margin:0 0 0 10px;animation:none}
+body.rot #preferences{display:flex;flex-direction:row;align-items:center;justify-content:center;flex:0 1 auto;width:auto;max-width:none;height:40px;margin:0;padding:0 10px;gap:0;column-gap:0;row-gap:0;background:#171e26;border:1px solid #27323d;border-radius:10px}
+body.rot #preferences>.setting:first-child{display:flex;align-items:center;justify-content:flex-start;width:auto;height:40px;margin:0;padding:0;min-width:0;grid-column:auto;grid-row:auto}
+body.rot #preferences>.nickStyle{display:none}
+body.rot #preferences>.setting>span{flex:none;margin:0 6px 0 0;font-size:12px;line-height:1}
+body.rot #preferences #segBg{flex:none;display:flex;align-items:center;height:32px;min-width:0;margin:0;padding:2px;border-radius:8px}
+body.rot #preferences #segBg button{flex:none;width:auto;height:26px;margin:0;padding:0 9px;border:0;border-radius:5px;font-size:12px;line-height:1}
+body.rot #preferences #segBg button+button{margin-left:0}
+body.rot #preferences #segWm{display:flex;align-items:center;width:auto;height:40px;margin:0 0 0 8px;padding:0 0 0 8px;border:0;border-left:1px solid #2b3641;border-radius:0;gap:0}
+body.rot #preferences #segWm span{flex:none;margin:0 7px 0 0;font-size:12px;line-height:1;color:#b8c5d1}
+body.rot #preferences #segWm i{flex:none}
+body.rot #dock #tools #actions{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;max-width:none;margin:0 0 0 8px;padding:0;border:0}
+body.rot #dock #actions button{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:auto;height:40px;margin:0;padding:0 12px;border-radius:9px;font-size:12px;line-height:1}
+body.rot #dock #actions button+button{margin-left:8px}
+body.rot #dock #actions #preview,body.rot #dock #actions #btnPng{flex:0 0 auto;width:auto;height:40px;padding:0 12px}
+body.rot #actions svg{width:15px;height:15px;margin-right:5px;flex:none}
+body.rot #dock #typing{display:flex;align-items:center;justify-content:center;flex:1 1 auto;width:100%;max-width:none;height:40px;margin:0;font-size:13px;flex-wrap:nowrap}
+body.rot #dock #typing #editing{flex:none}
+body.rot #dock #captionTools{order:0;flex:none;width:auto;margin-left:14px;justify-content:flex-start;gap:5px}
+body.rot #dock #captionTools button{height:34px;padding:0 9px;font-size:12px;gap:4px}
+body.rot #captionTools .toolIco{width:14px;height:14px}
+body.rot #dock #limit{flex:0 1 auto;margin:0 auto 0 10px;font-size:12px}
+body.rot #dock #limit+#finish{margin-left:10px}
+body.rot #dock #finish{flex:0 0 78px;height:38px;font-size:13px}
+body.rot #emojiPicker{position:fixed;left:50%;bottom:62px;z-index:12;display:grid;grid-template-columns:repeat(10,34px);width:auto;max-width:none;margin:0;padding:8px;column-gap:4px;row-gap:4px;transform:translateX(-50%);animation:none}
+body.rot #emojiPicker .emojiItem{width:34px;height:34px;padding:3px}
+@media(max-height:700px){
+  body.rot #dock{flex-wrap:wrap;padding:6px 8px}
+  body.rot #modes{margin:0 auto}
+  body.rot #tools{flex:0 0 100%;margin:6px 0 0}
+}
+body.rot .errcard,body.rot .noticeCard,body.rot #avPicker .errcard,body.rot #picture .errcard{max-height:calc(100vw - 20px)}
 </style>
 </head>
 <body>
@@ -623,7 +691,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
       </div>
       <button id="segWm" class="setting switch" aria-pressed="false"><span>防盗水印</span><i aria-hidden="true"></i></button>
       <div class="setting nickStyle" role="group" aria-label="昵称样式">
-        <span>昵称</span>
+        <span>昵称样式</span>
         <div class="nickControls">
           <div id="segNickColor" class="choices" role="group" aria-label="昵称颜色">
             <button data-c="white" class="on" aria-pressed="true" aria-label="白色昵称" title="白色昵称"></button>
@@ -1089,7 +1157,7 @@ function createCardEditor(state,cv,render){
   }
   syncAppearance();
   preferences.addEventListener('click',syncAppearance);
-  el('modes').addEventListener('click',syncAppearance);
+  el('modes').addEventListener('click',function(){syncAppearance();viewport();});
   on('closePhoto',function(){el('picture').hidden=true;});
   on('photoHit',function(){if(state.post)el('picture').hidden=false;else el('filePost').click();});
   on('avatarHit',function(){el('avPicker').hidden=false;});
@@ -1314,7 +1382,8 @@ function createCardEditor(state,cv,render){
     scale=Math.max(fit,Math.min(w-space,wide?360:355)/cv.width);
     var r=rects[field];
     if(field)scale=Math.max(scale,Math.min((w-38)/r[2],18/r[4]));
-    var bw=cv.width*scale,bh=cv.height*scale,ox=Math.max(0,(w-bw)/2),oy=Math.max(0,(h-bh)/2);
+    // 手机端贴顶显示，不把多余高度居中成卡片头上的空白；桌面端仍保持居中。
+    var bw=cv.width*scale,bh=cv.height*scale,ox=Math.max(0,(w-bw)/2),oy=w<650?0:Math.max(0,(h-bh)/2);
     place(board,ox,oy,bw,bh);
     board.classList.toggle('clear',state.bg==='none');board.classList.toggle('land',wide);
     el('addPhoto').hidden=!!state.post;
@@ -1405,9 +1474,27 @@ function createCardEditor(state,cv,render){
     }
   },true);
   function viewport(){
-    document.body.style.height=(vv?vv.height:window.innerHeight)+'px';
-    document.body.style.position='fixed';document.body.style.width='100%';
-    document.body.style.top=(vv?vv.offsetTop:0)+'px';layout();
+    var b=document.body,w=window.innerWidth||0,h=window.innerHeight||0;
+    // 手机竖屏进入「展开详情」时，把整个页面逆时针旋转 90° 当横屏用；容器没有方向锁定接口。
+    var rot=state.mode==='full'&&w<=560&&h>w;
+    b.classList.toggle('rot',rot);
+    b.style.position='fixed';
+    if(rot){
+      b.style.transformOrigin='0 0';
+      b.style.transform='rotate(-90deg)';
+      b.style.left='0px';
+      b.style.top=h+'px';
+      b.style.width=h+'px';
+      b.style.height=w+'px';
+    }else{
+      b.style.transform='';
+      b.style.transformOrigin='';
+      b.style.left='';
+      b.style.width='100%';
+      b.style.top=(vv?vv.offsetTop:0)+'px';
+      b.style.height=(vv?vv.height:h)+'px';
+    }
+    layout();
   }
   window.addEventListener('resize',viewport);
   if(vv){vv.addEventListener('resize',viewport);vv.addEventListener('scroll',viewport);}
@@ -4212,10 +4299,13 @@ function createCardEditor(state,cv,render){
   }
 
   /* ================= 顶部安全区 =================
-     容器是沉浸式的（viewport-fit=cover），页面会铺到状态栏下面，
-     所以必须自己把内容让出来。取值规则按小工具文档：
-     内容顶部 = max(safeArea.top, 可见宿主按钮的 bottom)，再加 8px 呼吸位，
-     不额外叠加 statusBarHeight（文档明确说明无需叠加）。 */
+     容器是沉浸式的（viewport-fit=cover），页面会铺到状态栏下面。
+     - 新胶囊容器（menuButtons.capsule）：胶囊固定在右上角，左侧标题可以与它并排，
+       所以顶部只让出系统安全区 safeArea.top，不再把整块标题压到胶囊下方；
+       右侧按胶囊的 left 预留避让宽度，保证标题不会伸进胶囊区域。
+     - 没有有效胶囊矩形（旧容器的 back / me / share）时，仍按小工具文档
+       把内容整体放到可见按钮下方：max(safeArea.top, 按钮 bottom) + 8px。
+     两种算法都不叠加 statusBarHeight。 */
 
   function isVisibleRect(r){
     return !!r && typeof r.width === 'number' && typeof r.height === 'number' && r.width > 0 && r.height > 0;
@@ -4232,23 +4322,44 @@ function createCardEditor(state,cv,render){
     var hasMenu = !!mb && typeof mb === 'object';
     if (!hasSafe && !hasMenu) return;
 
-    var top = hasSafe ? safe.top : 0;
     mb = mb || {};
-    // 优先用胶囊矩形；没有胶囊时退回实际返回的 back / me / share
-    var rects = isVisibleRect(mb.capsule)
-      ? [mb.capsule]
-      : [mb.back, mb.me, mb.share];
+    var top = hasSafe ? safe.top : 0;
+    // 宿主顶栏/胶囊在纵向上占到的位置。竖屏用来下移标题；旋转成横屏后它变成右侧避让带。
+    var hostBottom = top;
+    var capsule = isVisibleRect(mb.capsule) ? mb.capsule : null;
+    var right = 0;
 
-    var i;
-    for (i = 0; i < rects.length; i++){
-      if (isVisibleRect(rects[i]) && typeof rects[i].bottom === 'number' && isFinite(rects[i].bottom)){
-        if (rects[i].bottom > top) top = rects[i].bottom;
+    if (capsule){
+      // 只让出系统状态栏；容器内坐标直接用窗口逻辑宽度计算胶囊占用的右侧列宽
+      if (!hasSafe && typeof capsule.top === 'number' && isFinite(capsule.top)) top = Math.max(0, capsule.top);
+      if (typeof capsule.bottom === 'number' && isFinite(capsule.bottom) && capsule.bottom > hostBottom){
+        hostBottom = capsule.bottom;
       }
+      var winW = typeof info.windowWidth === 'number' && info.windowWidth > 0
+        ? info.windowWidth
+        : (window.innerWidth || 0);
+      var cLeft = typeof capsule.left === 'number'
+        ? capsule.left
+        : (typeof capsule.right === 'number' && typeof capsule.width === 'number' ? capsule.right - capsule.width : NaN);
+      if (winW > 0 && isFinite(cLeft) && cLeft > 0 && cLeft < winW){
+        right = Math.ceil(winW - cLeft + 8);
+      }
+    } else {
+      var rects = [mb.back, mb.me, mb.share];
+      for (var i = 0; i < rects.length; i++){
+        if (isVisibleRect(rects[i]) && typeof rects[i].bottom === 'number' && isFinite(rects[i].bottom)){
+          if (rects[i].bottom > hostBottom) hostBottom = rects[i].bottom;
+          if (rects[i].bottom > top) top = rects[i].bottom;
+        }
+      }
+      if (top > 0) top += 8;
     }
 
     if (top < 0) top = 0;
-    // 有避让需求时留 8px 呼吸位；本来就是 0 就不要凭空加
-    document.documentElement.style.setProperty('--safe-top', (top > 0 ? Math.round(top + 8) : 0) + 'px');
+    // 有避让需求时留出对应间距；本来就是 0 就不要凭空加
+    document.documentElement.style.setProperty('--safe-top', (top > 0 ? Math.round(top) : 0) + 'px');
+    if (right > 0) document.documentElement.style.setProperty('--safe-right', right + 'px');
+    document.documentElement.style.setProperty('--rot-safe-right', (hostBottom > 0 ? Math.round(hostBottom) : 0) + 'px');
   }
 
   function syncSafeTop(){
